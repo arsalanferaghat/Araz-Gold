@@ -10,6 +10,15 @@ const $ = id => document.getElementById(id);
 const PRICE_API =
     'https://araz-gold-price.arsalanfaraghat8.workers.dev/';
 
+// فایل قیمت روی خود سایت (بدون فیلترشکن هم در دسترس است)
+const PRICE_FILE = 'prices.json';
+
+// هر دو منبع هم‌زمان امتحان می‌شوند؛ نرخ تازه‌تر نمایش داده می‌شود
+const PRICE_SOURCES = [
+    { name: 'local', url: PRICE_FILE },
+    { name: 'worker', url: PRICE_API }
+];
+
 const PRICE_REFRESH_INTERVAL = 60000;
 const PRICE_FETCH_TIMEOUT = 12000;
 const PRICE_RETRY_DELAY = 10000;
@@ -254,6 +263,134 @@ function scheduleRetry() {
     }, PRICE_RETRY_DELAY);
 }
 
+// دریافت قیمت از یک منبع (با مهلت زمانی)
+async function requestPriceFrom(url) {
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(() => {
+        controller.abort();
+    }, PRICE_FETCH_TIMEOUT);
+
+    try {
+        const separator = url.includes('?') ? '&' : '?';
+
+        const response = await fetch(
+            url + separator + '_=' + Date.now(),
+            {
+                method: 'GET',
+                cache: 'no-store',
+                signal: controller.signal,
+                headers: {
+                    'Accept': 'application/json'
+                }
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        const data = await response.json();
+
+        if (
+            data.success !== true ||
+            !Number.isFinite(Number(data.gram18)) ||
+            Number(data.gram18) <= 0
+        ) {
+            throw new Error('Invalid gold price data');
+        }
+
+        return data;
+
+    } finally {
+        clearTimeout(timeoutId);
+    }
+}
+
+// اعمال قیمت دریافت‌شده؛ نرخ قدیمی‌تر از نرخ فعلی جایگزین نمی‌شود
+function applyPriceData(data) {
+    const incoming = new Date(data.updatedAt).getTime();
+    const current = new Date(priceUpdated).getTime();
+
+    // زمان دریافت همیشه ثبت می‌شود
+    priceFetchedAt = new Date().toISOString();
+
+    const isOlder =
+        priceSource === 'Talasanj' &&
+        Number.isFinite(incoming) &&
+        Number.isFinite(current) &&
+        incoming < current;
+
+    if (isOlder) {
+        savePriceData();
+        render();
+
+        updatePriceStatus(
+            'آخرین نرخ در دسترس دریافت شد',
+            'success'
+        );
+
+        return false;
+    }
+
+    const oldPrice = settings.price;
+    const newPrice = Number(data.gram18);
+
+    // قیمت طلای ۱۸ عیار
+    settings.price = newPrice;
+    lastSyncedPrice = newPrice;
+
+    // نرخ آنلاین دلار
+    const newDollar = Number(data.usd);
+
+    if (
+        Number.isFinite(newDollar) &&
+        newDollar > 0
+    ) {
+        settings.dollar = newDollar;
+    }
+
+    // نرخ آنلاین اونس جهانی
+    const newOunce = Number(data.ounce);
+
+    if (
+        Number.isFinite(newOunce) &&
+        newOunce > 0
+    ) {
+        settings.ounce = newOunce;
+    }
+
+    // نرخ آنلاین تتر از نوبیتکس
+    const newTether = Number(data.tether);
+
+    if (
+        Number.isFinite(newTether) &&
+        newTether > 0
+    ) {
+        settings.tether = newTether;
+    }
+
+    // زمان نرخ منبع و نام منبع
+    priceUpdated = data.updatedAt || new Date().toISOString();
+    priceSource = 'Talasanj';
+
+    // ذخیره هر چهار قیمت
+    savePriceData();
+
+    // همگام‌سازی فیلدهای قیمت
+    syncPriceInputs(oldPrice, newPrice);
+
+    // به‌روزرسانی تمام قسمت‌ها
+    render();
+
+    updatePriceStatus(
+        'هر چهار نرخ با موفقیت به‌روزرسانی شدند',
+        'success'
+    );
+
+    return true;
+}
+
 async function fetchOnlinePrice() {
     if (priceMode !== 'online' || !navigator.onLine) {
         return false;
@@ -273,104 +410,45 @@ async function fetchOnlinePrice() {
     priceRequestRunning = true;
     priceRequestStartedAt = Date.now();
 
-    const controller = new AbortController();
-
-    const timeoutId = setTimeout(() => {
-        controller.abort();
-    }, PRICE_FETCH_TIMEOUT);
-
     updatePriceStatus('در حال دریافت قیمت‌ها...', 'loading');
 
-    try {
-        const response = await fetch(PRICE_API + '?_=' + Date.now(), {
-            method: 'GET',
-            cache: 'no-store',
-            signal: controller.signal,
-            headers: {
-                'Accept': 'application/json'
+    let received = false;
+    let timedOut = false;
+
+    // همه منابع هم‌زمان؛ هر کدام زودتر رسید همان لحظه اعمال می‌شود
+    await Promise.all(
+        PRICE_SOURCES.map(async source => {
+            try {
+                const data = await requestPriceFrom(source.url);
+
+                applyPriceData(data);
+
+                received = true;
+
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    timedOut = true;
+                }
+
+                console.warn(
+                    'Price source failed:',
+                    source.name,
+                    error
+                );
             }
-        });
+        })
+    );
 
-        if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
-        }
+    if (requestId === priceRequestId) {
+        priceRequestRunning = false;
+    }
 
-        const data = await response.json();
-
-        if (
-            data.success !== true ||
-            !Number.isFinite(Number(data.gram18)) ||
-            Number(data.gram18) <= 0
-        ) {
-            throw new Error('Invalid gold price data');
-        }
-
-        const oldPrice = settings.price;
-        const newPrice = Number(data.gram18);
-
-        // قیمت طلای ۱۸ عیار
-        settings.price = newPrice;
-        lastSyncedPrice = newPrice;
-
-        // نرخ آنلاین دلار
-        const newDollar = Number(data.usd);
-
-        if (
-            Number.isFinite(newDollar) &&
-            newDollar > 0
-        ) {
-            settings.dollar = newDollar;
-        }
-
-        // نرخ آنلاین اونس جهانی
-        const newOunce = Number(data.ounce);
-
-        if (
-            Number.isFinite(newOunce) &&
-            newOunce > 0
-        ) {
-            settings.ounce = newOunce;
-        }
-
-        // نرخ آنلاین تتر از نوبیتکس
-        const newTether = Number(data.tether);
-
-        if (
-            Number.isFinite(newTether) &&
-            newTether > 0
-        ) {
-            settings.tether = newTether;
-        }
-
-        // زمان نرخ منبع، زمان دریافت و منبع
-        priceUpdated = data.updatedAt || new Date().toISOString();
-        priceFetchedAt = new Date().toISOString();
-        priceSource = 'Talasanj';
-
-        // ذخیره هر چهار قیمت
-        savePriceData();
-
-        // همگام‌سازی فیلدهای قیمت
-        syncPriceInputs(oldPrice, newPrice);
-
-        // به‌روزرسانی تمام قسمت‌ها
-        render();
-
-        updatePriceStatus(
-            'هر چهار نرخ با موفقیت به‌روزرسانی شدند',
-            'success'
-        );
-
-        return true;
-
-    } catch (error) {
-        console.warn('Online price error:', error);
-
+    if (!received) {
         // اول نمایش، بعد پیام خطا (تا پیام خطا پاک نشود)
         render();
 
         updatePriceStatus(
-            error.name === 'AbortError'
+            timedOut
                 ? 'مهلت دریافت قیمت تمام شد؛ چند ثانیه دیگر دوباره تلاش می‌شود'
                 : settings.price > 0
                     ? 'عدم دریافت نرخ جدید؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند'
@@ -381,14 +459,9 @@ async function fetchOnlinePrice() {
         scheduleRetry();
 
         return false;
-
-    } finally {
-        clearTimeout(timeoutId);
-
-        if (requestId === priceRequestId) {
-            priceRequestRunning = false;
-        }
     }
+
+    return true;
 }
 
 // دریافت فوری قیمت (فقط وقتی صفحه دیده می‌شود)
