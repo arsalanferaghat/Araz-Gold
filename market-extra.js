@@ -418,14 +418,17 @@
     }
 
 
+
 function addPriceChanges() {
+    const prices = marketData.prices || {};
+
     const mapping = [
-        'hero-gold-price',
-        'hero-ounce-price',
-        'hero-dollar-price'
+        ['hero-gold-price', 'gram18'],
+        ['hero-ounce-price', 'ounce'],
+        ['hero-dollar-price', 'usd']
     ];
 
-    mapping.forEach(id => {
+    mapping.forEach(([id, key]) => {
         const priceElement = $(id);
 
         if (!priceElement) return;
@@ -434,21 +437,25 @@ function addPriceChanges() {
 
         if (!card) return;
 
-        // حذف فقط درصد قدیمی ساخته‌شده توسط market-extra.js
-        card.querySelectorAll('.ag-price-change').forEach(element => {
-            element.remove();
-        });
+        let target = card.querySelector('.ag-price-change');
+
+        if (!target) {
+            target = document.createElement('div');
+            target.className = 'ag-price-change';
+
+            priceElement.insertAdjacentElement(
+                'afterend',
+                target
+            );
+        }
+
+        const item = prices[key];
+
+        target.innerHTML = item
+            ? changeHTML(item.change_pct)
+            : '';
     });
 }
-
-
-            const item = prices[key];
-
-            target.innerHTML = item
-                ? changeHTML(item.change_pct)
-                : '';
-        });
-    }
 
     // =====================================
     // COINS
