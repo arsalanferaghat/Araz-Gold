@@ -397,11 +397,61 @@ async function requestPriceFrom(url) {
 }
 
 // اعمال قیمت دریافت‌شده؛ نرخ قدیمی‌تر از نرخ فعلی جایگزین نمی‌شود
+// پاسخ Worker ممکن است داده را یک لایه داخل «forecast» یا «data» گذاشته باشد
+function normalizeForecast(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+
+    return raw.forecast || raw.data || raw;
+}
+
+function normalizeMarket(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+
+    const m = raw.market || raw.data || raw;
+
+    if (m.rows) return m;
+
+    if (Array.isArray(m)) return { rows: m };
+
+    const values = Object.values(m);
+
+    if (values.some(v => v && typeof v === 'object' && v.name_fa)) {
+        return { rows: m };
+    }
+
+    return m;
+}
+
+// ساختار Worker: prices / forecast / market در سطح اصلی؛ ساختار قدیمی: extra
+function extractExtra(data) {
+    if (data.extra) return data.extra;
+
+    if (data.prices || data.forecast || data.market) {
+        return {
+            prices: data.prices || null,
+            forecast: normalizeForecast(data.forecast),
+            market: normalizeMarket(data.market)
+        };
+    }
+
+    return null;
+}
+
 function applyPriceData(data) {
     // اطلاعات تکمیلی (سکه، حباب، پیشنهاد و تغییر نسبت به دیروز)
-    if (data.extra || data.daily) {
+    const incomingExtra = extractExtra(data);
+
+    if (incomingExtra || data.daily) {
+        const old = marketData.extra || {};
+
         marketData = {
-            extra: data.extra || marketData.extra,
+            extra: incomingExtra
+                ? {
+                    prices: incomingExtra.prices || old.prices || null,
+                    forecast: incomingExtra.forecast || old.forecast || null,
+                    market: incomingExtra.market || old.market || null
+                }
+                : marketData.extra,
             daily: data.daily || marketData.daily
         };
 
@@ -762,7 +812,13 @@ function changeFor(key, current) {
     // نرخ محاسبه‌شده از ۱۸ عیار، همان درصد تغییر ۱۸ عیار را دارد
     if (isDerived(key)) return changeFor('gram18', settings.price);
 
-    const raw = priceExtra(key)?.change_pct;
+    const entry = priceExtra(key);
+
+    const raw =
+        entry?.change_pct ??
+        entry?.change_percent ??
+        entry?.changePct ??
+        entry?.change_percentage;
 
     if (
         raw !== undefined &&
@@ -773,6 +829,8 @@ function changeFor(key, current) {
     }
 
     const prev =
+        num(entry?.prev_close) ||
+        num(entry?.previous_close) ||
         num(marketData.daily?.prev?.[key]) ||
         num(dailyLog.prev?.[key]);
 
@@ -1453,7 +1511,13 @@ function renderDiagnostics() {
         ['پیش‌بینی طلاسنج', !!marketData.extra?.forecast]
     ];
 
-    el.innerHTML = rows.map(r =>
+    const keys = Object.keys(prices);
+
+    const keysHtml = '<div class="diag-keys">کلیدهای قیمت دریافتی: <code>' +
+        (keys.length ? keys.map(escapeHtml).join('، ') : 'هیچ') +
+        '</code></div>';
+
+    el.innerHTML = keysHtml + rows.map(r =>
         '<div class="diag-row ' + (r[1] ? 'ok' : 'miss') + '">' +
         '<span>' + r[0] + '</span><b>' +
         (r[1] ? '✓ دریافت شد' : '✗ از منبع نرسیده') +
