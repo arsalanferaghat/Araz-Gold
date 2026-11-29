@@ -1318,3 +1318,24 @@ footer a:hover {
         direction: rtl;
     }
 }
+/* ترتیب نشانگر درصد و امروز */
+.hero-daily-change {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    direction: ltr !important;
+    gap: 6px !important;
+
+    position: absolute !important;
+    top: 10px !important;
+    left: 13px !important;
+}
+
+.hero-daily-change .change-value {
+    order: 1 !important;
+}
+
+.hero-daily-change .change-label {
+    order: 2 !important;
+}
