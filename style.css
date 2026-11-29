@@ -730,7 +730,48 @@ tbody tr:hover {
     display: block;
 }
 
+/* =====================================
+   CALCULATOR: FLOATING RESULT BAR
+   مبلغ نهایی همیشه بالای صفحه
+===================================== */
+
+.calc-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    background: linear-gradient(110deg, #292316, #1b1c1c);
+    border: 1px solid #54442a;
+    border-radius: 12px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .55);
+}
+
+.calc-sticky small {
+    color: #c0b9aa;
+    font-size: 12px;
+}
+
+.calc-sticky b {
+    color: var(--gold-light);
+    font-size: 22px;
+    font-weight: 800;
+    direction: rtl;
+}
+
+/* =====================================
+   CALCULATOR: BREAKDOWN BOX
+   هر مورد در یک خط
+===================================== */
+
 .calculator-result {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
     background: linear-gradient(110deg, #292316, #1b1c1c);
     border: 1px solid #54442a;
     border-radius: 13px;
@@ -738,24 +779,64 @@ tbody tr:hover {
     margin-top: 20px;
 }
 
-.calculator-result strong {
-    display: block;
-    color: var(--gold);
-    font-size: 25px;
-    margin-top: 12px;
+.result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.result-head b {
+    font-size: 20px;
 }
 
 .calculator-details {
-    white-space: pre-line;
     color: #ccc;
-    font-size: 12px;
-    line-height: 2.2;
-    margin-top: 15px;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #3a3326;
+}
+
+.detail-row:last-child {
+    border-bottom: 0;
+}
+
+.detail-row span {
+    color: #c0b9aa;
+}
+
+.detail-row b {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.detail-note {
+    color: var(--muted);
 }
 
 /* =====================================
    SELLER COMPARISON
 ===================================== */
+
+.comparison-result {
+    flex-wrap: wrap;
+}
+
+.comparison-result p {
+    flex-basis: 100%;
+    margin: 0;
+    color: #c0b9aa;
+    font-size: 12px;
+}
 
 .seller-comparison {
     margin-top: 18px;
@@ -1127,8 +1208,28 @@ footer a:hover {
         font-size: 11px;
     }
 
-    .calculator-result strong {
-        font-size: 21px;
+    .calc-sticky {
+        padding: 10px 12px;
+    }
+
+    .calc-sticky small {
+        font-size: 11px;
+    }
+
+    .calc-sticky b {
+        font-size: 18px;
+    }
+
+    .calculator-result {
+        padding: 16px;
+    }
+
+    .result-head b {
+        font-size: 17px;
+    }
+
+    .detail-row b {
+        font-size: 13px;
     }
 
     .settings-grid {
