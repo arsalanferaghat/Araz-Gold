@@ -13,14 +13,14 @@ const PRICE_API =
 // فایل قیمت روی خود سایت (بدون فیلترشکن هم در دسترس است)
 const PRICE_FILE = 'prices.json';
 
-// هر دو منبع هم‌زمان امتحان می‌شوند؛ نرخ تازه‌تر نمایش داده می‌شود
+// ابتدا Worker؛ فایل prices.json فقط در صورت خطای Worker
 const PRICE_SOURCES = [
-    { name: 'local', url: PRICE_FILE },
-    { name: 'worker', url: PRICE_API }
+    { name: 'worker', url: PRICE_API },
+    { name: 'local', url: PRICE_FILE }
 ];
 
 const PRICE_REFRESH_INTERVAL = 60000;
-const PRICE_FETCH_TIMEOUT = 25000;
+const PRICE_FETCH_TIMEOUT = 12000;
 const PRICE_RETRY_DELAY = 10000;
 
 const STORAGE = {
@@ -86,7 +86,6 @@ function writeStorage(key, value) {
 let trades = readStorage(STORAGE.trades, []);
 let calculations = readStorage(STORAGE.calculations, []);
 
-
 let settings = {
     price: num(readStorage(STORAGE.price, 0)),
     ounce: num(readStorage(STORAGE.ounce, 0)),
@@ -121,6 +120,7 @@ let priceMode = readStorage(STORAGE.priceMode, 'online');
 let priceUpdated = readStorage(STORAGE.priceUpdated, '');
 let priceFetchedAt = readStorage(STORAGE.priceFetched, '');
 let priceSource = readStorage(STORAGE.priceSource, 'manual');
+let dashboardMarketChanges = {};
 
 let lastSyncedPrice = settings.price;
 let currentCalculation = null;
@@ -329,11 +329,22 @@ async function requestPriceFrom(url) {
 }
 
 // اعمال قیمت دریافت‌شده؛ نرخ قدیمی‌تر از نرخ فعلی جایگزین نمی‌شود
-function applyPriceData(data) {
-    const incoming = new Date(data.updatedAt).getTime();
-    const current = new Date(priceUpdated).getTime();
+function applyPriceData(data, sourceName) {
+    dashboardMarketChanges = {
+        gold: readMarketChange(data, 'gold'),
+        ounce: readMarketChange(data, 'ounce'),
+        dollar: readMarketChange(data, 'dollar'),
+        tether: readMarketChange(data, 'tether')
+    };
 
-    // زمان دریافت همیشه ثبت می‌شود
+    const incoming = data.updatedAt
+        ? new Date(data.updatedAt).getTime()
+        : Date.now();
+    const current = priceUpdated
+        ? new Date(priceUpdated).getTime()
+        : NaN;
+
+    // زمان دریافت پاسخ ثبت می‌شود؛ حتی اگر نرخ آن قدیمی باشد
     priceFetchedAt = new Date().toISOString();
 
     const isOlder =
@@ -345,49 +356,36 @@ function applyPriceData(data) {
     if (isOlder) {
         savePriceData();
         render();
-
-        updatePriceStatus(
-            'آخرین نرخ در دسترس دریافت شد',
-            'success'
-        );
-
         return false;
     }
 
     const oldPrice = settings.price;
     const newPrice = Number(data.gram18);
 
+    if (!Number.isFinite(newPrice) || newPrice <= 0) {
+        throw new Error('Invalid gold price data');
+    }
+
     // قیمت طلای ۱۸ عیار
     settings.price = newPrice;
     lastSyncedPrice = newPrice;
 
-    // نرخ آنلاین دلار
+    // نرخ آنلاین دلار؛ در صورت نبود مقدار معتبر، مقدار قبلی حفظ می‌شود
     const newDollar = Number(data.usd);
-
-    if (
-        Number.isFinite(newDollar) &&
-        newDollar > 0
-    ) {
+    if (Number.isFinite(newDollar) && newDollar > 0) {
         settings.dollar = newDollar;
     }
 
-    // نرخ آنلاین اونس جهانی
+    // نرخ آنلاین اونس جهانی؛ در صورت نبود مقدار معتبر، مقدار قبلی حفظ می‌شود
     const newOunce = Number(data.ounce);
-
-    if (
-        Number.isFinite(newOunce) &&
-        newOunce > 0
-    ) {
+    if (Number.isFinite(newOunce) && newOunce > 0) {
         settings.ounce = newOunce;
     }
 
-    // نرخ آنلاین تتر از نوبیتکس
+    // نرخ آنلاین تتر؛ در صورت خطای نوبیتکس، مقدار قبلی پاک نمی‌شود
     const newTether = Number(data.tether);
-
-    if (
-        Number.isFinite(newTether) &&
-        newTether > 0
-    ) {
+    const tetherUpdated = Number.isFinite(newTether) && newTether > 0;
+    if (tetherUpdated) {
         settings.tether = newTether;
     }
 
@@ -395,7 +393,7 @@ function applyPriceData(data) {
     priceUpdated = data.updatedAt || new Date().toISOString();
     priceSource = 'Talasanj';
 
-    // ذخیره هر چهار قیمت
+    // ذخیره قیمت‌ها و زمان دریافت
     savePriceData();
 
     // همگام‌سازی فیلدهای قیمت
@@ -404,11 +402,17 @@ function applyPriceData(data) {
     // به‌روزرسانی تمام قسمت‌ها
     render();
 
-    updatePriceStatus(
-        'هر چهار نرخ با موفقیت به‌روزرسانی شدند',
-        'success'
-    );
+    let statusMessage = sourceName === 'local'
+        ? 'نرخ‌ها از فایل جایگزین سایت دریافت شدند'
+        : 'نرخ‌های طلا از Worker دریافت شدند';
 
+    if (!tetherUpdated) {
+        statusMessage += '؛ نرخ تتر به‌روزرسانی نشد و مقدار قبلی حفظ شد';
+    } else if (sourceName !== 'local') {
+        statusMessage = 'هر چهار نرخ با موفقیت به‌روزرسانی شدند';
+    }
+
+    updatePriceStatus(statusMessage, 'success');
     return true;
 }
 
@@ -417,7 +421,7 @@ async function fetchOnlinePrice() {
         return false;
     }
 
-    // درخواست قبلی در جریان است؛ فقط اگر گیر کرده باشد رها می‌شود
+    // جلوگیری از درخواست‌های هم‌زمان
     if (priceRequestRunning) {
         const stuck =
             Date.now() - priceRequestStartedAt >
@@ -427,64 +431,79 @@ async function fetchOnlinePrice() {
     }
 
     const requestId = ++priceRequestId;
-
     priceRequestRunning = true;
     priceRequestStartedAt = Date.now();
 
     updatePriceStatus('در حال دریافت قیمت‌ها...', 'loading');
 
     let received = false;
+    let staleResponse = false;
     let timedOut = false;
+    let workerFailed = false;
 
-    // همه منابع هم‌زمان؛ هر کدام زودتر رسید همان لحظه اعمال می‌شود
-    await Promise.all(
-        PRICE_SOURCES.map(async source => {
-            try {
-                const data = await requestPriceFrom(source.url);
+    // منابع به‌ترتیب بررسی می‌شوند: Worker اولویت دارد و فایل محلی فقط جایگزین است
+    for (const source of PRICE_SOURCES) {
+        try {
+            const data = await requestPriceFrom(source.url);
+            const applied = applyPriceData(data, source.name);
 
-                applyPriceData(data);
-
+            if (applied) {
                 received = true;
-
-            } catch (error) {
-                if (error.name === 'AbortError') {
-                    timedOut = true;
-                }
-
-                console.warn(
-                    'Price source failed:',
-                    source.name,
-                    error
-                );
+                break;
             }
-        })
-    );
+
+            // پاسخ معتبر اما قدیمی‌تر است؛ منبع بعدی هم احتمالاً قدیمی است
+            staleResponse = true;
+            break;
+
+        } catch (error) {
+            if (error && error.name === 'AbortError') {
+                timedOut = true;
+            }
+
+            if (source.name === 'worker') {
+                workerFailed = true;
+            }
+
+            console.warn(
+                'Price source failed:',
+                source.name,
+                error
+            );
+        }
+    }
 
     if (requestId === priceRequestId) {
         priceRequestRunning = false;
     }
 
     if (!received) {
-        // اول نمایش، بعد پیام خطا (تا پیام خطا پاک نشود)
         render();
 
-        updatePriceStatus(
-            timedOut
-                ? 'مهلت دریافت قیمت تمام شد؛ چند ثانیه دیگر دوباره تلاش می‌شود'
-                : settings.price > 0
-                    ? 'عدم دریافت نرخ جدید؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند'
-                    : 'دریافت قیمت ناموفق بود؛ دوباره تلاش می‌شود',
-            'error'
-        );
+        if (staleResponse) {
+            updatePriceStatus(
+                'پاسخ دریافت شد، اما زمان نرخ آن از نرخ ذخیره‌شده قدیمی‌تر است؛ قیمت قبلی حفظ شد',
+                'error'
+            );
+        } else {
+            updatePriceStatus(
+                timedOut
+                    ? 'مهلت دریافت قیمت تمام شد؛ چند ثانیه دیگر دوباره تلاش می‌شود'
+                    : settings.price > 0
+                        ? (workerFailed
+                            ? 'اتصال به Worker برقرار نشد و فایل جایگزین هم در دسترس نیست؛ آخرین قیمت ذخیره‌شده نمایش داده می‌شود'
+                            : 'عدم دریافت نرخ جدید؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند')
+                        : 'دریافت قیمت ناموفق بود؛ دوباره تلاش می‌شود',
+                'error'
+            );
+        }
 
         scheduleRetry();
-
         return false;
     }
 
     return true;
 }
-
 // دریافت فوری قیمت (فقط وقتی صفحه دیده می‌شود)
 function refreshPriceNow() {
     if (
@@ -658,6 +677,134 @@ document.querySelectorAll('[data-go]').forEach(button => {
    DASHBOARD
    ========================================= */
 
+
+/* =========================================
+   DAILY CHANGE BADGES - DASHBOARD
+   ========================================= */
+
+function readMarketChange(data, key) {
+    if (!data || typeof data !== 'object') return null;
+
+    const aliases = {
+        gold: ['gram18', 'gold18', 'gold'],
+        ounce: ['ounce', 'goldOunce'],
+        dollar: ['usd', 'dollar'],
+        tether: ['tether', 'usdt']
+    };
+
+    const candidates = aliases[key] || [key];
+    const roots = [data, data.prices, data.market, data.data, data.result]
+        .filter(value => value && typeof value === 'object');
+
+    for (const root of roots) {
+        for (const name of candidates) {
+            const item = root[name];
+            if (item && typeof item === 'object') {
+                const value = item.change_pct ?? item.changePercent ??
+                    item.change_percent ?? item.percent_change ?? item.percent;
+                if (value !== undefined && value !== null && value !== '') {
+                    const parsed = Number(String(value).replace('%', '').replace(',', '.'));
+                    if (Number.isFinite(parsed)) return parsed;
+                }
+            }
+        }
+
+        const flatNames = candidates.flatMap(name => [
+            `${name}_change_pct`,
+            `${name}ChangePct`,
+            `${name}_change_percent`
+        ]);
+        for (const name of flatNames) {
+            if (root[name] !== undefined && root[name] !== null && root[name] !== '') {
+                const parsed = Number(String(root[name]).replace('%', '').replace(',', '.'));
+                if (Number.isFinite(parsed)) return parsed;
+            }
+        }
+    }
+    return null;
+}
+
+function installDashboardChangeStyles() {
+    if (document.getElementById('dashboard-change-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'dashboard-change-styles';
+    style.textContent = `
+        .hero-price { position: relative; }
+        .hero-daily-change {
+            position: absolute;
+            top: 10px;
+            left: 13px;
+            right: auto;
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            direction: rtl;
+            white-space: nowrap;
+            font-size: 18px;
+            line-height: 1.4;
+            font-weight: 800;
+            z-index: 2;
+            pointer-events: none;
+        }
+        .hero-daily-change .change-value { font-size: 19px; font-weight: 900; }
+        .hero-daily-change .change-label { font-size: 12px; font-weight: 600; opacity: .85; }
+        .hero-daily-change.positive { color: #22c55e; }
+        .hero-daily-change.negative { color: #ef4444; }
+        .hero-daily-change.neutral { color: #a1a1aa; }
+        @media (max-width: 520px) {
+            .hero-daily-change { top: 8px; left: 9px; font-size: 15px; gap: 3px; }
+            .hero-daily-change .change-value { font-size: 16px; }
+            .hero-daily-change .change-label { font-size: 10px; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function renderDashboardMarketChanges() {
+    installDashboardChangeStyles();
+
+    const cards = {
+        gold: 'hero-gold-price',
+        ounce: 'hero-ounce-price',
+        dollar: 'hero-dollar-price',
+        tether: 'hero-tether-price'
+    };
+
+    Object.entries(cards).forEach(([key, priceId]) => {
+        const priceElement = $(priceId);
+        const card = priceElement?.closest('.hero-price');
+        if (!card) return;
+
+        let badge = card.querySelector('.hero-daily-change');
+        const value = dashboardMarketChanges[key];
+
+        if (value === null || value === undefined || !Number.isFinite(Number(value))) {
+            if (badge) badge.remove();
+            return;
+        }
+
+        const numeric = Number(value);
+        const state = numeric > 0 ? 'positive' : numeric < 0 ? 'negative' : 'neutral';
+        const sign = numeric > 0 ? '+' : numeric < 0 ? '−' : '';
+        const formatted = new Intl.NumberFormat('fa-IR', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        }).format(Math.abs(numeric));
+
+        if (!badge) {
+            badge = document.createElement('div');
+            badge.className = 'hero-daily-change';
+            card.appendChild(badge);
+        }
+
+        badge.className = `hero-daily-change ${state}`;
+        badge.innerHTML =
+            `<span class="change-value">${sign}${formatted}٪</span>` +
+            `<span class="change-label">امروز</span>`;
+    });
+}
+
 function renderDashboard() {
     const balance = getBalance();
     const assetValue = balance * getGoldPrice();
@@ -726,6 +873,8 @@ function renderDashboard() {
             ? money(settings.tether)
             : 'ثبت نشده'
     );
+
+    renderDashboardMarketChanges();
 
     // بازار ایران
     safeHTML(
@@ -845,7 +994,6 @@ function renderPortfolio() {
     safeText('portfolio-buy', money(getTotalBuy()) + ' تومان');
     safeText('portfolio-sell', money(getTotalSell()) + ' تومان');
 }
-
 /* =========================================
    SETTINGS
    ========================================= */
@@ -1091,6 +1239,8 @@ function calculateExchange() {
 
     const wageAmount = percentAmount(newValue, wage);
     const profitAmount = percentAmount(newValue + wageAmount, profit);
+
+    // مالیات فقط روی اجرت و سود محاسبه می‌شود
     const taxAmount = percentAmount(wageAmount + profitAmount, tax);
 
     const newTotal = newValue + wageAmount + profitAmount + taxAmount + extra;
@@ -1119,6 +1269,36 @@ function calculateExchange() {
    CALCULATOR DISPLAY
    ========================================= */
 
+// ریز محاسبه: هر مورد در یک خط (عنوان سمت راست، مبلغ سمت چپ)
+function renderCalculationDetails(details) {
+    const lines = String(details || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    safeHTML(
+        'calculator-details',
+        lines.map(line => {
+            const index = line.indexOf(':');
+
+            if (index === -1) {
+                return '<div class="detail-note">' +
+                    escapeHtml(line) +
+                    '</div>';
+            }
+
+            const label = line.slice(0, index).trim();
+            const value = line.slice(index + 1).trim();
+
+            return '<div class="detail-row"><span>' +
+                escapeHtml(label) +
+                '</span><b>' +
+                escapeHtml(value) +
+                '</b></div>';
+        }).join('')
+    );
+}
+
 function updateCalculator() {
     const results = {
         buy: calculateBuy(),
@@ -1139,14 +1319,17 @@ function updateCalculator() {
         exchange: 'مابه‌التفاوت تعویض'
     };
 
+    const amountText = money(result.total) + ' تومان';
+
+    // نوار شناور بالای صفحه
+    safeText('calc-sticky-title', titles[type]);
+    safeText('calc-sticky-amount', amountText);
+
+    // باکس ریز محاسبه
     safeText('calculator-result-title', titles[type]);
+    safeText('calculator-result', amountText);
 
-    safeText(
-        'calculator-result',
-        money(result.total) + ' تومان'
-    );
-
-    safeText('calculator-details', result.details);
+    renderCalculationDetails(result.details);
 
     showPercentAmounts(results);
 
@@ -1316,7 +1499,6 @@ $('clear-trades')?.addEventListener('click', () => {
         notify('تاریخچه معاملات پاک شد.');
     }
 });
-
 /* =========================================
    BACKUP
    ========================================= */
