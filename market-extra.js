@@ -362,7 +362,7 @@
             </div>
 
             <div class="ag-market-heading">
-                <h3>پیشنهاد امروز طلاسنج</h3>
+                <h3>پیشنهاد امروز طلای آراز</h3>
                 <span class="tag">تحلیل آماری</span>
             </div>
 
@@ -417,35 +417,30 @@
         `;
     }
 
-    function addPriceChanges() {
-        const prices = marketData.prices || {};
 
-        const mapping = [
-            ['hero-gold-price', 'gram18'],
-            ['hero-ounce-price', 'ounce'],
-            ['hero-dollar-price', 'usd']
-        ];
+function addPriceChanges() {
+    const mapping = [
+        'hero-gold-price',
+        'hero-ounce-price',
+        'hero-dollar-price'
+    ];
 
-        mapping.forEach(([id, key]) => {
-            const priceElement = $(id);
+    mapping.forEach(id => {
+        const priceElement = $(id);
 
-            if (!priceElement) return;
+        if (!priceElement) return;
 
-            const card = priceElement.closest('.hero-price');
+        const card = priceElement.closest('.hero-price');
 
-            if (!card) return;
+        if (!card) return;
 
-            let target = card.querySelector('.ag-price-change');
+        // حذف فقط درصد قدیمی ساخته‌شده توسط market-extra.js
+        card.querySelectorAll('.ag-price-change').forEach(element => {
+            element.remove();
+        });
+    });
+}
 
-            if (!target) {
-                target = document.createElement('div');
-                target.className = 'ag-price-change';
-
-                priceElement.insertAdjacentElement(
-                    'afterend',
-                    target
-                );
-            }
 
             const item = prices[key];
 
