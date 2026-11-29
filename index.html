@@ -100,6 +100,7 @@
         <strong class="val flat" id="hero-gold-price">در انتظار دریافت</strong>
 
         <div class="hero-price-info">تومان / هر گرم</div>
+        <div class="hero-words" id="hero-gold-words"></div>
 
         <div class="hero-range">
           <div>
@@ -231,6 +232,16 @@
             <small class="muted">حباب: اختلاف قیمت بازار با ارزش طلای سکه</small>
           </div>
           <div id="coin-grid" class="coin-grid">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>اونس جهانی و حباب آبشده</h3>
+            <small class="muted">مظنه جهانی = اونس × دلار</small>
+          </div>
+          <div id="global-grid" class="coin-grid">
             <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
           </div>
         </article>
@@ -442,29 +453,18 @@
           محاسبه سریع خرید، فروش و تعویض طلا برای بررسی حساب طلافروش
         </p>
 
-        <!-- بخش ثابت بالای صفحه: نوع محاسبه و عدد بزرگ -->
-
         <div class="calc-top">
 
           <div class="calculator-tabs">
-
-            <button class="calc-tab active" data-calc="buy" type="button">
-              خرید طلا
-            </button>
-
-            <button class="calc-tab" data-calc="sell" type="button">
-              فروش طلا
-            </button>
-
-            <button class="calc-tab" data-calc="exchange" type="button">
-              تعویض طلا
-            </button>
-
+            <button class="calc-tab active" data-calc="buy" type="button">خرید</button>
+            <button class="calc-tab" data-calc="sell" type="button">فروش</button>
+            <button class="calc-tab" data-calc="exchange" type="button">تعویض</button>
           </div>
 
           <div class="calc-big">
             <small id="calc-sticky-title">مبلغ نهایی خرید</small>
-            <b id="calc-sticky-amount">۰ تومان</b>
+            <b id="calc-sticky-amount">۰</b>
+            <span class="calc-sub" id="calc-sticky-sub">تومان</span>
           </div>
 
         </div>
@@ -473,57 +473,47 @@
 
         <div id="calc-buy" class="calc-section active">
 
-          <div class="form-grid">
-
-            <label>
-              وزن طلا (گرم)
-
-              <input id="buy-weight" type="number" min="0" step="0.001" value="1">
-            </label>
-
-            <label>
-              عیار طلا
-
-              <select id="buy-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="buy-price" type="number" min="0">
-            </label>
-
-            <label>
-              هزینه اضافی (تومان)
-
-              <input id="buy-extra" type="number" min="0" value="0">
-            </label>
-
-          </div>
-
           <div class="tiles">
-
             <div class="tile">
-              <span class="tile-title">اجرت ساخت</span>
+              <span class="tile-title">اجرت</span>
               <input id="buy-wage" type="number" min="0" step="0.01" value="0">
             </div>
-
             <div class="tile">
               <span class="tile-title">سود فروشنده</span>
               <input id="buy-profit" type="number" min="0" step="0.01" value="0">
             </div>
-
             <div class="tile">
               <span class="tile-title">مالیات</span>
               <input id="buy-tax" type="number" min="0" step="0.01" value="0">
             </div>
-
           </div>
+
+          <details class="calc-inputs">
+            <summary>ویرایش وزن، عیار و قیمت</summary>
+            <div class="form-grid">
+              <label>
+                وزن طلا (گرم)
+                <input id="buy-weight" type="number" min="0" step="0.001" value="1" inputmode="decimal">
+              </label>
+              <label>
+                عیار طلا
+                <select id="buy-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+              <label>
+                قیمت هر گرم ۱۸ عیار (تومان)
+                <input id="buy-price" type="number" min="0" inputmode="numeric">
+              </label>
+              <label>
+                هزینه اضافی (تومان)
+                <input id="buy-extra" type="number" min="0" value="0" inputmode="numeric">
+              </label>
+            </div>
+          </details>
 
         </div>
 
@@ -531,47 +521,39 @@
 
         <div id="calc-sell" class="calc-section">
 
-          <div class="form-grid">
-
-            <label>
-              وزن طلا (گرم)
-
-              <input id="sell-weight" type="number" min="0" step="0.001" value="1">
-            </label>
-
-            <label>
-              عیار طلا
-
-              <select id="sell-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="sell-price" type="number" min="0">
-            </label>
-
-            <label>
-              کسر هزینه دیگر (تومان)
-
-              <input id="sell-extra" type="number" min="0" value="0">
-            </label>
-
-          </div>
-
           <div class="tiles">
-
             <div class="tile">
               <span class="tile-title">افت یا کسورات</span>
               <input id="sell-deduction" type="number" min="0" step="0.01" value="0">
             </div>
-
           </div>
+
+          <details class="calc-inputs">
+            <summary>ویرایش وزن، عیار و قیمت</summary>
+            <div class="form-grid">
+              <label>
+                وزن طلا (گرم)
+                <input id="sell-weight" type="number" min="0" step="0.001" value="1" inputmode="decimal">
+              </label>
+              <label>
+                عیار طلا
+                <select id="sell-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+              <label>
+                قیمت هر گرم ۱۸ عیار (تومان)
+                <input id="sell-price" type="number" min="0" inputmode="numeric">
+              </label>
+              <label>
+                کسر هزینه دیگر (تومان)
+                <input id="sell-extra" type="number" min="0" value="0" inputmode="numeric">
+              </label>
+            </div>
+          </details>
 
         </div>
 
@@ -579,118 +561,96 @@
 
         <div id="calc-exchange" class="calc-section">
 
-          <div class="form-grid">
-
-            <label>
-              وزن طلای قدیمی (گرم)
-
-              <input id="old-weight" type="number" min="0" step="0.001" value="1">
-            </label>
-
-            <label>
-              عیار طلای قدیمی
-
-              <select id="old-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              وزن طلای جدید (گرم)
-
-              <input id="new-weight" type="number" min="0" step="0.001" value="1">
-            </label>
-
-            <label>
-              عیار طلای جدید
-
-              <select id="new-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="exchange-price" type="number" min="0">
-            </label>
-
-            <label>
-              سایر هزینه‌ها (تومان)
-
-              <input id="exchange-extra" type="number" min="0" value="0">
-            </label>
-
-          </div>
-
           <div class="tiles">
-
             <div class="tile">
-              <span class="tile-title">اجرت طلای جدید</span>
+              <span class="tile-title">اجرت</span>
               <input id="exchange-wage" type="number" min="0" step="0.01" value="0">
             </div>
-
             <div class="tile">
               <span class="tile-title">سود فروشنده</span>
               <input id="exchange-profit" type="number" min="0" step="0.01" value="0">
             </div>
-
             <div class="tile">
               <span class="tile-title">مالیات</span>
               <input id="exchange-tax" type="number" min="0" step="0.01" value="0">
             </div>
-
           </div>
+
+          <details class="calc-inputs">
+            <summary>ویرایش طلای قدیمی، جدید و قیمت</summary>
+            <div class="form-grid">
+              <label>
+                وزن طلای قدیمی (گرم)
+                <input id="old-weight" type="number" min="0" step="0.001" value="1" inputmode="decimal">
+              </label>
+              <label>
+                عیار طلای قدیمی
+                <select id="old-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+              <label>
+                وزن طلای جدید (گرم)
+                <input id="new-weight" type="number" min="0" step="0.001" value="1" inputmode="decimal">
+              </label>
+              <label>
+                عیار طلای جدید
+                <select id="new-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+              <label>
+                قیمت هر گرم ۱۸ عیار (تومان)
+                <input id="exchange-price" type="number" min="0" inputmode="numeric">
+              </label>
+              <label>
+                سایر هزینه‌ها (تومان)
+                <input id="exchange-extra" type="number" min="0" value="0" inputmode="numeric">
+              </label>
+            </div>
+          </details>
 
         </div>
 
-        <!-- ریز محاسبه: هر مورد در یک خط -->
+        <!-- ریز محاسبه -->
 
         <div class="calc-details-box">
-          <h4>ریز محاسبه</h4>
-
           <div id="calculator-details" class="calculator-details">
             اطلاعات معامله را وارد کنید.
           </div>
         </div>
 
-        <button id="save-calculation" class="primary" type="button">
-          ذخیره محاسبه در سوابق
-        </button>
-
-        <!-- مبلغ طلافروش و اختلاف: آخر صفحه، همیشه در دید -->
-
-        <div class="calc-bottom">
-
-          <label class="seller-field">
-            مبلغ اعلام‌شده توسط طلافروش (تومان)
-
-            <input
-              id="seller-amount"
-              type="number"
-              min="0"
-              placeholder="برای بررسی اختلاف وارد کنید"
-            >
-          </label>
-
-          <div class="seller-diff">
-            <span>اختلاف با محاسبه</span>
-            <b id="seller-difference">—</b>
-          </div>
-
-          <p id="seller-comparison">
-            مبلغ اعلامی را وارد کنید.
-          </p>
-
+        <div class="calc-actions">
+          <button id="save-calculation" class="primary" type="button">ذخیره در سوابق</button>
+          <button id="copy-calculation" class="secondary" type="button">کپی خلاصه</button>
         </div>
 
       </article>
+
+      <!-- مبلغ طلافروش و اختلاف: ته صفحه، همیشه در دید -->
+
+      <div class="calc-bottom">
+
+        <div class="cb-row">
+          <label for="seller-amount">مبلغ طلافروش</label>
+          <input id="seller-amount" type="text" inputmode="numeric"
+                 autocomplete="off" placeholder="مبلغ را وارد کنید">
+        </div>
+
+        <div class="cb-row seller-diff" id="seller-diff-row">
+          <span>اختلاف</span>
+          <b id="seller-difference">—</b>
+        </div>
+
+        <p id="seller-comparison">مبلغ طلافروش را وارد کنید.</p>
+
+      </div>
 
     </section>
 
@@ -846,7 +806,7 @@
 
   </main>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 
 </body>
 </html>
