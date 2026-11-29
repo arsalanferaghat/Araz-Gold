@@ -224,6 +224,15 @@ function updateDailyLog() {
 
     dailyLog.day = today;
 
+    // تاریخچه ساده قیمت ۱۸ عیار (برای تحلیل محلی)
+    dailyLog.hist = dailyLog.hist || {};
+
+    if (settings.price > 0) dailyLog.hist[today] = settings.price;
+
+    Object.keys(dailyLog.hist).sort().slice(0, -30).forEach(day => {
+        delete dailyLog.hist[day];
+    });
+
     TRACKED_KEYS.forEach(key => {
         const value = currentValue(key);
 
@@ -720,17 +729,39 @@ function priceExtra(key) {
 }
 
 // قیمت فعلی هر قلم
+// نسبت‌های ثابت بازار طلا؛ وقتی منبع این نرخ‌ها را نفرستاده از روی ۱۸ عیار محاسبه می‌شوند
+const DERIVED_RATIO = {
+    gram24: 24 / 18,
+    gram21: 21 / 18,
+    mazaneh: 4.3318
+};
+
+function isDerived(key) {
+    return key in DERIVED_RATIO && !(num(priceExtra(key)?.price) > 0);
+}
+
 function currentValue(key) {
     if (key === 'gram18') return settings.price;
     if (key === 'usd') return settings.dollar;
     if (key === 'ounce') return settings.ounce;
     if (key === 'tether') return settings.tether;
 
-    return num(priceExtra(key)?.price);
+    const direct = num(priceExtra(key)?.price);
+
+    if (direct > 0) return direct;
+
+    if (key in DERIVED_RATIO && settings.price > 0) {
+        return Math.round(settings.price * DERIVED_RATIO[key]);
+    }
+
+    return 0;
 }
 
 // درصد تغییر نسبت به دیروز؛ اگر موجود نباشد null
 function changeFor(key, current) {
+    // نرخ محاسبه‌شده از ۱۸ عیار، همان درصد تغییر ۱۸ عیار را دارد
+    if (isDerived(key)) return changeFor('gram18', settings.price);
+
     const raw = priceExtra(key)?.change_pct;
 
     if (
@@ -1006,8 +1037,30 @@ function renderCoins() {
         if (!data || !(Number(data.price) > 0)) return '';
 
         const change = changeFor(key, data.price);
-        const bubble = Number(data.bubble_pct);
-        const goldValue = Number(data.gold_value);
+
+        // ارزش طلای سکه و حباب: اگر منبع نفرستاد، از روی وزن و عیار سکه حساب می‌شود
+        const COIN_GRAMS = {
+            coin_full: 8.133,
+            coin_half: 4.0665,
+            coin_quarter: 2.03325
+        };
+
+        const gram24 = currentValue('gram24');
+
+        const goldValue = Number(data.gold_value) > 0
+            ? Number(data.gold_value)
+            : gram24 > 0 ? COIN_GRAMS[key] * 0.9 * gram24 : 0;
+
+        const bubbleRaw = Number(data.bubble_pct);
+
+        const bubble =
+            data.bubble_pct !== undefined &&
+            data.bubble_pct !== null &&
+            Number.isFinite(bubbleRaw)
+                ? bubbleRaw
+                : goldValue > 0
+                    ? (Number(data.price) / goldValue - 1) * 100
+                    : NaN;
 
         return `
             <div class="coin-card">
@@ -1109,14 +1162,113 @@ function renderMarketState() {
     );
 }
 
+// تحلیل ساده محلی؛ فقط وقتی پیش‌بینی طلاسنج نرسیده باشد
+function localSuggestion() {
+    const notes = [];
+    let trend = null;
+
+    const days = Object.keys(dailyLog.hist || {}).sort();
+
+    if (days.length >= 2 && settings.price > 0) {
+        const base = dailyLog.hist[days[Math.max(0, days.length - 6)]];
+
+        if (base > 0) {
+            trend = (settings.price / base - 1) * 100;
+
+            notes.push(
+                'قیمت ۱۸ عیار در ' + money(Math.min(days.length - 1, 5)) +
+                ' روز ثبت‌شده ' +
+                (trend >= 0 ? 'بالا' : 'پایین') + ' رفته: ' +
+                fmtPct(trend)
+            );
+        }
+    }
+
+    const today = changeFor('gram18', settings.price);
+
+    if (Number.isFinite(today)) {
+        notes.push('تغییر امروز نسبت به دیروز: ' + fmtPct(today));
+
+        if (trend === null) trend = today;
+    }
+
+    const globalM = globalMazaneh();
+    const market = currentValue('mazaneh');
+
+    const bubble = globalM > 0 && market > 0
+        ? (market / globalM - 1) * 100
+        : null;
+
+    if (Number.isFinite(bubble)) {
+        notes.push('حباب آبشده نسبت به قیمت جهانی: ' + fmtPct(bubble));
+    }
+
+    if (trend === null && bubble === null) return null;
+
+    const rising = trend !== null && trend > 1;
+    const falling = trend !== null && trend < -1;
+    const highBubble = Number.isFinite(bubble) && bubble > 3;
+
+    let call = 'hold';
+    let callFa = 'نگه‌دار';
+    let verdict = 'روند مشخصی دیده نمی‌شود؛ فعلاً عجله لازم نیست.';
+
+    if (rising && highBubble) {
+        verdict = 'روند صعودی است اما بازار از قیمت جهانی گران‌تر شده؛ خرید را با احتیاط و پله‌ای انجام بده.';
+    } else if (rising) {
+        call = 'buy';
+        callFa = 'خرید پله‌ای';
+        verdict = 'روند صعودی است و حباب بالایی دیده نمی‌شود؛ خرید در چند نوبت منطقی‌تر است.';
+    } else if (falling) {
+        call = 'avoid';
+        callFa = 'صبر کن';
+        verdict = 'روند نزولی است؛ بهتر است برای ثبات قیمت صبر کنی.';
+    } else if (highBubble) {
+        verdict = 'حباب بالاست؛ برای خرید عجله نکن.';
+    }
+
+    return { call, call_fa: callFa, verdict_fa: verdict, notes };
+}
+
+function renderLocalSuggestion() {
+    const local = localSuggestion();
+
+    if (!local) {
+        safeHTML(
+            'today-suggestion',
+            '<div class="empty">پیش‌بینی طلاسنج هنوز نرسیده است و برای تحلیل ساده محلی هم داده کافی ثبت نشده. ' +
+            'با چند بار باز کردن برنامه در روزهای مختلف، تحلیل ساده ساخته می‌شود.</div>'
+        );
+        return;
+    }
+
+    const tone = local.call === 'buy'
+        ? 'up'
+        : local.call === 'avoid' ? 'down' : 'flat';
+
+    safeHTML(
+        'today-suggestion',
+        `
+            <div class="suggest-main ${tone}">
+                <small>تحلیل ساده برنامه (پیش‌بینی طلاسنج هنوز نرسیده)</small>
+                <strong class="val ${tone}">${escapeHtml(local.call_fa)}</strong>
+                <span>${escapeHtml(local.verdict_fa)}</span>
+            </div>
+            <ul class="suggest-notes">
+                ${local.notes.map(n => '<li>' + escapeHtml(n) + '</li>').join('')}
+            </ul>
+            <p class="muted">
+                این تحلیل فقط از روند قیمت‌های ثبت‌شده در همین دستگاه ساخته شده و دقت مدل طلاسنج را ندارد.
+            </p>
+        `
+    );
+}
+
 function renderSuggestion() {
     const forecast = marketData.extra?.forecast;
 
     if (!forecast) {
-        safeHTML(
-            'today-suggestion',
-            '<div class="empty">هنوز پیشنهادی دریافت نشده است.</div>'
-        );
+        renderLocalSuggestion();
         return;
     }
 
@@ -1275,7 +1427,42 @@ function renderGlobal() {
     `);
 }
 
+// نمایش اینکه منبع قیمت کدام داده‌ها را فرستاده (کمک برای رفع «ثبت نشده»ها)
+function renderDiagnostics() {
+    const el = $('data-diagnostics');
+
+    if (!el) return;
+
+    const prices = marketData.extra?.prices || {};
+
+    const rows = [
+        ['طلای ۱۸ عیار', settings.price > 0],
+        ['دلار', settings.dollar > 0],
+        ['اونس جهانی', settings.ounce > 0],
+        ['تتر', settings.tether > 0],
+        ['طلای ۲۴ عیار', num(prices.gram24?.price) > 0],
+        ['طلای ۲۱ عیار', num(prices.gram21?.price) > 0],
+        ['مظنه آبشده', num(prices.mazaneh?.price) > 0],
+        ['سکه امامی', num(prices.coin_full?.price) > 0],
+        ['نیم سکه', num(prices.coin_half?.price) > 0],
+        ['ربع سکه', num(prices.coin_quarter?.price) > 0],
+        ['درصد تغییر نسبت به دیروز', Object.values(prices)
+            .some(p => p && p.change_pct !== undefined && p.change_pct !== null) ||
+            !!marketData.daily?.prev],
+        ['وضعیت بازار', !!marketData.extra?.market?.rows],
+        ['پیش‌بینی طلاسنج', !!marketData.extra?.forecast]
+    ];
+
+    el.innerHTML = rows.map(r =>
+        '<div class="diag-row ' + (r[1] ? 'ok' : 'miss') + '">' +
+        '<span>' + r[0] + '</span><b>' +
+        (r[1] ? '✓ دریافت شد' : '✗ از منبع نرسیده') +
+        '</b></div>'
+    ).join('');
+}
+
 function renderMarketExtras() {
+    renderDiagnostics();
     renderCoins();
     renderGlobal();
     renderRateRows();
