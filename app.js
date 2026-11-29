@@ -1119,6 +1119,36 @@ function calculateExchange() {
    CALCULATOR DISPLAY
    ========================================= */
 
+// ریز محاسبه: هر مورد در یک خط (عنوان سمت راست، مبلغ سمت چپ)
+function renderCalculationDetails(details) {
+    const lines = String(details || '')
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean);
+
+    safeHTML(
+        'calculator-details',
+        lines.map(line => {
+            const index = line.indexOf(':');
+
+            if (index === -1) {
+                return '<div class="detail-note">' +
+                    escapeHtml(line) +
+                    '</div>';
+            }
+
+            const label = line.slice(0, index).trim();
+            const value = line.slice(index + 1).trim();
+
+            return '<div class="detail-row"><span>' +
+                escapeHtml(label) +
+                '</span><b>' +
+                escapeHtml(value) +
+                '</b></div>';
+        }).join('')
+    );
+}
+
 function updateCalculator() {
     const results = {
         buy: calculateBuy(),
@@ -1139,14 +1169,17 @@ function updateCalculator() {
         exchange: 'مابه‌التفاوت تعویض'
     };
 
+    const amountText = money(result.total) + ' تومان';
+
+    // نوار شناور بالای صفحه
+    safeText('calc-sticky-title', titles[type]);
+    safeText('calc-sticky-amount', amountText);
+
+    // باکس ریز محاسبه
     safeText('calculator-result-title', titles[type]);
+    safeText('calculator-result', amountText);
 
-    safeText(
-        'calculator-result',
-        money(result.total) + ' تومان'
-    );
-
-    safeText('calculator-details', result.details);
+    renderCalculationDetails(result.details);
 
     showPercentAmounts(results);
 
