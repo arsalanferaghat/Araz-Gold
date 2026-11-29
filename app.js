@@ -823,27 +823,7 @@ function renderDashboardMarketChanges() {
         const priceElement = $(priceId);
         const card = priceElement?.closest('.hero-price');
         if (!card) return;
-// حذف درصدهای قدیمی داخل کارت، به‌جز نشانگر جدید
-card.querySelectorAll('*').forEach(el => {
-    if (
-        el.classList.contains('hero-daily-change') ||
-        el.closest('.hero-daily-change') ||
-        el.id === priceId ||
-        el.contains(priceElement)
-    ) return;
 
-    const text = (el.textContent || '').trim();
-
-    if (
-        (text.includes('٪') || text.includes('%')) &&
-        !Array.from(el.children).some(child =>
-            (child.textContent || '').includes('٪') ||
-            (child.textContent || '').includes('%')
-        )
-    ) {
-        el.remove();
-    }
-});
         let badge = card.querySelector('.hero-daily-change');
         const value = dashboardMarketChanges[key];
 
@@ -864,8 +844,9 @@ card.querySelectorAll('*').forEach(el => {
             badge = document.createElement('div');
             badge.className = 'hero-daily-change';
             card.appendChild(badge);
+           removeLegacyDashboardPercentages(card);
         }
-
+watchDashboardPercentages();
         badge.className = `hero-daily-change ${state}`;
         badge.innerHTML =
             `<span class="change-value">${sign}${formatted}٪</span>` +
@@ -941,7 +922,109 @@ function renderDashboard() {
             ? money(settings.tether)
             : 'ثبت نشده'
     );
+/* =========================================
+   REMOVE OLD CENTER PERCENTAGES
+   ========================================= */
 
+function removeLegacyDashboardPercentages(card) {
+    if (!card) return;
+
+    const protectedSelector = [
+        '.hero-daily-change',
+        '.hero-price-title',
+        '.hero-price-info',
+        '.hero-price-status',
+        '.hero-price-updated',
+        '.price-source',
+        'strong'
+    ].join(',');
+
+    // حذف درصدهای قدیمی از متن عناصر
+    const walker = document.createTreeWalker(
+        card,
+        NodeFilter.SHOW_TEXT
+    );
+
+    const textNodes = [];
+    let node;
+
+    while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+
+        if (!parent) continue;
+
+        if (parent.closest(protectedSelector)) continue;
+
+        if (parent.closest('.hero-daily-change')) continue;
+
+        if (/[٪%]/.test(node.nodeValue)) {
+            textNodes.push(node);
+        }
+    }
+
+    textNodes.forEach(textNode => {
+        textNode.remove();
+    });
+
+    // حذف باکس‌های قدیمی درصد
+    const oldSelectors = [
+        '.price-change',
+        '.price-change-badge',
+        '.change-percent',
+        '.change-badge',
+        '.daily-change',
+        '.market-change',
+        '.change-up',
+        '.change-down',
+        '.bubble-percent',
+        '.bubble-change',
+        '.percent-change'
+    ];
+
+    card.querySelectorAll(oldSelectors.join(',')).forEach(el => {
+        if (!el.closest('.hero-daily-change')) {
+            el.remove();
+        }
+    });
+
+    // حذف ظرف‌های خالی باقی‌مانده از درصدهای قبلی
+    card.querySelectorAll('*').forEach(el => {
+        if (
+            el.closest('.hero-daily-change') ||
+            el.matches(protectedSelector)
+        ) return;
+
+        const className = String(el.className || '');
+        const id = String(el.id || '');
+
+        if (
+            /change|percent|bubble/i.test(className + ' ' + id) &&
+            !el.textContent.trim()
+        ) {
+            el.remove();
+        }
+    });
+}
+
+/* بررسی تغییرات بعدی کارت‌ها */
+function watchDashboardPercentages() {
+    document.querySelectorAll('.hero-price').forEach(card => {
+        removeLegacyDashboardPercentages(card);
+
+        if (card.dataset.percentObserverInstalled) return;
+
+        card.dataset.percentObserverInstalled = 'true';
+
+        const observer = new MutationObserver(() => {
+            removeLegacyDashboardPercentages(card);
+        });
+
+        observer.observe(card, {
+            childList: true,
+            subtree: true
+        });
+    });
+}
     renderDashboardMarketChanges();
 
     // بازار ایران
