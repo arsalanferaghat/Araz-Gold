@@ -1694,6 +1694,3 @@ show('dashboard');
 syncPriceInputs(0, settings.price);
 
 startPriceUpdates();
-
-
-فقط بصورت کد کامل بفرست
