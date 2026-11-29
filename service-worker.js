@@ -1,4 +1,4 @@
-const CACHE_NAME = 'araz-gold-v41';
+const CACHE_NAME = 'araz-gold-v42';
 
 const PRICE_API_HOST = 'araz-gold-price.arsalanfaraghat8.workers.dev';
 
