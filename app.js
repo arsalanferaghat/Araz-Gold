@@ -844,7 +844,7 @@ function renderDashboardMarketChanges() {
             badge = document.createElement('div');
             badge.className = 'hero-daily-change';
             card.appendChild(badge);
-           removeLegacyDashboardPercentages(card);
+         
         }
 watchDashboardPercentages();
         badge.className = `hero-daily-change ${state}`;
