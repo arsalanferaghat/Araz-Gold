@@ -747,15 +747,63 @@ function installDashboardChangeStyles() {
             z-index: 2;
             pointer-events: none;
         }
-        .hero-daily-change .change-value { font-size: 19px; font-weight: 900; }
-        .hero-daily-change .change-label { font-size: 12px; font-weight: 600; opacity: .85; }
-        .hero-daily-change.positive { color: #22c55e; }
-        .hero-daily-change.negative { color: #ef4444; }
-        .hero-daily-change.neutral { color: #a1a1aa; }
-        @media (max-width: 520px) {
-            .hero-daily-change { top: 8px; left: 9px; font-size: 15px; gap: 3px; }
-            .hero-daily-change .change-value { font-size: 16px; }
-            .hero-daily-change .change-label { font-size: 10px; }
+.hero-daily-change {
+    position: absolute;
+    top: 10px;
+    left: 13px;
+    right: auto;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    direction: ltr;
+    white-space: nowrap;
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 800;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.hero-daily-change .change-value {
+    font-size: 19px;
+    font-weight: 900;
+    direction: rtl;
+}
+
+.hero-daily-change .change-label {
+    font-size: 12px;
+    font-weight: 600;
+    opacity: .85;
+}
+
+.hero-daily-change.positive {
+    color: #22c55e;
+}
+
+.hero-daily-change.negative {
+    color: #ef4444;
+}
+
+.hero-daily-change.neutral {
+    color: #a1a1aa;
+}
+
+@media (max-width: 520px) {
+    .hero-daily-change {
+        top: 8px;
+        left: 9px;
+        font-size: 15px;
+        gap: 3px;
+    }
+
+    .hero-daily-change .change-value {
+        font-size: 16px;
+    }
+
+    .hero-daily-change .change-label {
+        font-size: 10px;
+    }
+}
         }
     `;
     document.head.appendChild(style);
@@ -775,7 +823,27 @@ function renderDashboardMarketChanges() {
         const priceElement = $(priceId);
         const card = priceElement?.closest('.hero-price');
         if (!card) return;
+// حذف درصدهای قدیمی داخل کارت، به‌جز نشانگر جدید
+card.querySelectorAll('*').forEach(el => {
+    if (
+        el.classList.contains('hero-daily-change') ||
+        el.closest('.hero-daily-change') ||
+        el.id === priceId ||
+        el.contains(priceElement)
+    ) return;
 
+    const text = (el.textContent || '').trim();
+
+    if (
+        (text.includes('٪') || text.includes('%')) &&
+        !Array.from(el.children).some(child =>
+            (child.textContent || '').includes('٪') ||
+            (child.textContent || '').includes('%')
+        )
+    ) {
+        el.remove();
+    }
+});
         let badge = card.querySelector('.hero-daily-change');
         const value = dashboardMarketChanges[key];
 
