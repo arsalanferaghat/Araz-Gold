@@ -298,7 +298,7 @@
     // =====================================
     // CREATE DASHBOARD SECTION
     // =====================================
-
+ 
     function createMarketSection() {
         if ($('ag-market-section')) return;
 
