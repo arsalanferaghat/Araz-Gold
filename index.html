@@ -70,62 +70,110 @@
   </aside>
 
   <main>
+
     <!-- داشبورد -->
 
     <section id="dashboard" class="page show">
 
+      <div class="dash-head">
+        <div>
+          <h2>قیمت طلا امروز</h2>
+          <span id="hero-price-status" class="hero-price-status"></span>
+        </div>
 
+        <a class="price-source"
+           href="https://talasanj.info"
+           target="_blank"
+           rel="noopener noreferrer">قیمت‌ها از طلاسنج</a>
+      </div>
 
-        <!-- قیمت‌های اصلی بازار -->
+      <!-- طلای ۱۸ عیار -->
 
-        <div class="hero-prices">
+      <article class="gold-hero">
 
-    <div class="hero-price">
+        <span class="chg-badge flat" id="gold-badge">
+          <em>امروز</em><b>—</b>
+        </span>
+
         <span class="hero-price-title">طلای ۱۸ عیار</span>
-        <strong id="hero-gold-price">در انتظار دریافت</strong>
+
+        <strong class="val flat" id="hero-gold-price">در انتظار دریافت</strong>
+
         <div class="hero-price-info">تومان / هر گرم</div>
-      
-<a class="price-source"
-   href="https://talasanj.info"
-   target="_blank"
-   rel="noopener noreferrer">
-   منبع قیمت طلا: طلاسنج
-</a>
-      
+
+        <div class="hero-range">
+          <div>
+            <small>کمترین امروز</small>
+            <b id="gold-low">—</b>
+          </div>
+          <div>
+            <small>بیشترین امروز</small>
+            <b id="gold-high">—</b>
+          </div>
+          <div>
+            <small>پایانی دیروز</small>
+            <b id="gold-prev">—</b>
+          </div>
+        </div>
+
         <div class="hero-price-updated" id="hero-price-updated">
-            هنوز قیمتی دریافت نشده است
-        </div>
-    </div>
-
-    <div class="hero-price">
-        <span class="hero-price-title">اونس جهانی طلا</span>
-        <strong id="hero-ounce-price">در انتظار دریافت</strong>
-        <div class="hero-price-info">دلار / هر اونس</div>
-    </div>
-
-    <div class="hero-price">
-        <span class="hero-price-title">دلار تهران</span>
-        <strong id="hero-dollar-price">در انتظار دریافت</strong>
-        <div class="hero-price-info">تومان / هر دلار</div>
-    </div>
-
-    <div class="hero-price">
-        <span class="hero-price-title">تتر</span>
-        <strong id="hero-tether-price">در انتظار دریافت</strong>
-        <div class="hero-price-info">تومان / هر تتر</div>
-        <div class="hero-price-updated"></div>
-    </div>
-
-</div>
-
-
-          
-
+          هنوز قیمتی دریافت نشده است
         </div>
 
-        <div class="coin">Au</div>
+      </article>
+
+      <!-- سایر نرخ‌های اصلی -->
+
+      <div class="rate-grid">
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="ounce-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">اونس جهانی طلا</span>
+          <strong class="val flat" id="hero-ounce-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">دلار / هر اونس</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="dollar-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">دلار تهران</span>
+          <strong class="val flat" id="hero-dollar-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر دلار</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="tether-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">تتر</span>
+          <strong class="val flat" id="hero-tether-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر تتر</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="mazaneh-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">مظنه آبشده</span>
+          <strong class="val flat" id="hero-mazaneh-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر مثقال</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="coin-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">سکه امامی</span>
+          <strong class="val flat" id="hero-coin-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان</div>
+        </article>
 
       </div>
+
+      <!-- آمار دارایی -->
 
       <div class="grid stats">
 
@@ -155,6 +203,9 @@
 
       </div>
 
+      <!-- آخرین معاملات -->
+
+      <article class="panel">
 
         <div class="panel-head">
           <h3>آخرین معاملات</h3>
@@ -169,6 +220,62 @@
         </div>
 
       </article>
+
+      <!-- سکه، حباب، نرخ‌ها، وضعیت بازار و پیشنهاد امروز -->
+
+      <div class="extras">
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>سکه و حباب</h3>
+            <small class="muted">حباب: اختلاف قیمت بازار با ارزش طلای سکه</small>
+          </div>
+          <div id="coin-grid" class="coin-grid">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>جدول نرخ‌ها</h3>
+            <small class="muted">تغییر نسبت به دیروز</small>
+          </div>
+          <div id="other-rates" class="rate-rows">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>وضعیت بازار</h3>
+            <small class="muted">به وقت تهران</small>
+          </div>
+          <div id="market-state" class="rate-rows">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel suggest-panel">
+          <div class="panel-head">
+            <h3>پیشنهاد امروز</h3>
+            <a class="price-source"
+               href="https://talasanj.info/پیش-بینی-قیمت-طلا"
+               target="_blank"
+               rel="noopener noreferrer">پیش‌بینی از طلاسنج</a>
+          </div>
+
+          <div id="today-suggestion">
+            <div class="empty">هنوز پیشنهادی دریافت نشده است.</div>
+          </div>
+
+          <p class="warning">
+            این پیشنهاد خروجی مدل طلاسنج است، نه توصیه مالی. احتمال‌ها از
+            داده‌های گذشته به دست آمده‌اند و آینده می‌تواند متفاوت باشد.
+            تصمیم خرید و فروش با خودت است.
+          </p>
+        </article>
+
+      </div>
 
     </section>
 
@@ -323,20 +430,11 @@
 
     </section>
 
-    <!-- ماشین حساب حرفه ای طلافروشی -->
+    <!-- حساب‌وکتاب طلافروشی (روشن، با عدد بزرگ) -->
 
     <section id="calculator" class="page">
 
-      <article class="panel form-panel">
-
-        <!-- نوار شناور: مبلغ نهایی همیشه بالای صفحه -->
-
-        <div class="calc-sticky">
-          <small id="calc-sticky-title">مبلغ نهایی خرید</small>
-          <b id="calc-sticky-amount">۰ تومان</b>
-        </div>
-
-        <span class="eyebrow">GOLD SHOP CALCULATOR</span>
+      <article class="panel form-panel calc-light">
 
         <h2>حساب‌وکتاب طلافروشی</h2>
 
@@ -344,27 +442,36 @@
           محاسبه سریع خرید، فروش و تعویض طلا برای بررسی حساب طلافروش
         </p>
 
-        <div class="calculator-tabs">
+        <!-- بخش ثابت بالای صفحه: نوع محاسبه و عدد بزرگ -->
 
-          <button class="calc-tab active" data-calc="buy">
-            خرید طلا
-          </button>
+        <div class="calc-top">
 
-          <button class="calc-tab" data-calc="sell">
-            فروش طلا
-          </button>
+          <div class="calculator-tabs">
 
-          <button class="calc-tab" data-calc="exchange">
-            تعویض طلا
-          </button>
+            <button class="calc-tab active" data-calc="buy" type="button">
+              خرید طلا
+            </button>
+
+            <button class="calc-tab" data-calc="sell" type="button">
+              فروش طلا
+            </button>
+
+            <button class="calc-tab" data-calc="exchange" type="button">
+              تعویض طلا
+            </button>
+
+          </div>
+
+          <div class="calc-big">
+            <small id="calc-sticky-title">مبلغ نهایی خرید</small>
+            <b id="calc-sticky-amount">۰ تومان</b>
+          </div>
 
         </div>
 
         <!-- خرید -->
 
         <div id="calc-buy" class="calc-section active">
-
-          <h3>محاسبه خرید طلا</h3>
 
           <div class="form-grid">
 
@@ -392,28 +499,29 @@
             </label>
 
             <label>
-              اجرت ساخت (%)
-
-              <input id="buy-wage" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
-              سود فروشنده (%)
-
-              <input id="buy-profit" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
-              مالیات (%)
-
-              <input id="buy-tax" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
               هزینه اضافی (تومان)
 
               <input id="buy-extra" type="number" min="0" value="0">
             </label>
+
+          </div>
+
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">اجرت ساخت</span>
+              <input id="buy-wage" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">سود فروشنده</span>
+              <input id="buy-profit" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">مالیات</span>
+              <input id="buy-tax" type="number" min="0" step="0.01" value="0">
+            </div>
 
           </div>
 
@@ -422,8 +530,6 @@
         <!-- فروش -->
 
         <div id="calc-sell" class="calc-section">
-
-          <h3>محاسبه فروش طلای قدیمی</h3>
 
           <div class="form-grid">
 
@@ -451,16 +557,19 @@
             </label>
 
             <label>
-              افت یا کسورات (%)
-
-              <input id="sell-deduction" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
               کسر هزینه دیگر (تومان)
 
               <input id="sell-extra" type="number" min="0" value="0">
             </label>
+
+          </div>
+
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">افت یا کسورات</span>
+              <input id="sell-deduction" type="number" min="0" step="0.01" value="0">
+            </div>
 
           </div>
 
@@ -469,8 +578,6 @@
         <!-- تعویض -->
 
         <div id="calc-exchange" class="calc-section">
-
-          <h3>محاسبه تعویض طلای قدیمی با طلای جدید</h3>
 
           <div class="form-grid">
 
@@ -515,24 +622,6 @@
             </label>
 
             <label>
-              اجرت طلای جدید (%)
-
-              <input id="exchange-wage" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
-              سود فروشنده (%)
-
-              <input id="exchange-profit" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
-              مالیات (%)
-
-              <input id="exchange-tax" type="number" min="0" step="0.01" value="0">
-            </label>
-
-            <label>
               سایر هزینه‌ها (تومان)
 
               <input id="exchange-extra" type="number" min="0" value="0">
@@ -540,31 +629,46 @@
 
           </div>
 
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">اجرت طلای جدید</span>
+              <input id="exchange-wage" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">سود فروشنده</span>
+              <input id="exchange-profit" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">مالیات</span>
+              <input id="exchange-tax" type="number" min="0" step="0.01" value="0">
+            </div>
+
+          </div>
+
         </div>
 
         <!-- ریز محاسبه: هر مورد در یک خط -->
 
-        <div class="total calculator-result">
-
-          <div class="result-head">
-            <span id="calculator-result-title">
-              مبلغ نهایی خرید
-            </span>
-
-            <b id="calculator-result">
-              ۰ تومان
-            </b>
-          </div>
+        <div class="calc-details-box">
+          <h4>ریز محاسبه</h4>
 
           <div id="calculator-details" class="calculator-details">
             اطلاعات معامله را وارد کنید.
           </div>
-
         </div>
 
-        <div class="form-grid">
+        <button id="save-calculation" class="primary" type="button">
+          ذخیره محاسبه در سوابق
+        </button>
 
-          <label class="wide">
+        <!-- مبلغ طلافروش و اختلاف: آخر صفحه، همیشه در دید -->
+
+        <div class="calc-bottom">
+
+          <label class="seller-field">
             مبلغ اعلام‌شده توسط طلافروش (تومان)
 
             <input
@@ -575,25 +679,16 @@
             >
           </label>
 
-        </div>
-
-        <div class="total comparison-result">
-
-          <span>اختلاف محاسبه با مبلغ طلافروش</span>
-
-          <b id="seller-difference">
-            ۰ تومان
-          </b>
+          <div class="seller-diff">
+            <span>اختلاف با محاسبه</span>
+            <b id="seller-difference">—</b>
+          </div>
 
           <p id="seller-comparison">
             مبلغ اعلامی را وارد کنید.
           </p>
 
         </div>
-
-        <button id="save-calculation" class="primary wide" type="button">
-          ذخیره محاسبه در سوابق
-        </button>
 
       </article>
 
@@ -708,7 +803,6 @@
 
         <p class="warning">
           قیمت‌های دستی و آخرین نرخ ذخیره‌شده هنگام قطع اینترنت قابل استفاده هستند.
-          
         </p>
 
       </article>
@@ -746,14 +840,13 @@
         target="_blank"
         rel="noopener noreferrer"
       >
-        منبع قیمت طلا: طلاسنج
+        قیمت‌ها از طلاسنج
       </a>
     </footer>
 
   </main>
 
-<script src="app.js?v=7"></script>
-<script src="market-extra.js?v=1"></script>
+  <script src="app.js?v=5"></script>
 
 </body>
 </html>
