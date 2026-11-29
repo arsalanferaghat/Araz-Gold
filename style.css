@@ -668,3 +668,14 @@ body[data-page="calculator"] footer { display: none; }
   .coin-card .val { font-size: 18px; }
   .calc-inputs .form-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* تحلیل ساده محلی + وضعیت داده‌ها */
+.suggest-notes { margin: 0 0 10px; padding: 0 18px 0 0; font-size: 13.5px; line-height: 2; color: var(--text); }
+
+.diag-box { border: 1px solid var(--line); border-radius: 14px; padding: 0 14px; margin: 4px 0 12px; background: #fff; }
+.diag-box summary { cursor: pointer; padding: 11px 0; font-weight: 700; font-size: 14px; color: var(--navy); }
+.diag-list { display: grid; gap: 2px; padding-bottom: 8px; }
+.diag-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.diag-row:last-child { border-bottom: 0; }
+.diag-row.ok b { color: var(--up); }
+.diag-row.miss b { color: var(--down); }
