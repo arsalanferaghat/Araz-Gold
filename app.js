@@ -36,7 +36,8 @@ const STORAGE = {
     priceMode: 'ag_price_mode',
     priceUpdated: 'ag_price_updated',
     priceFetched: 'ag_price_fetched',
-    priceSource: 'ag_price_source'
+    priceSource: 'ag_price_source',
+    defaultsApplied: 'ag_defaults_v1'
 };
 
 const money = value =>
@@ -95,6 +96,26 @@ let settings = {
     profit: num(readStorage(STORAGE.profit, 0)),
     tax: num(readStorage(STORAGE.tax, 0))
 };
+
+// درصدهای عرف (قابل تغییر در تنظیمات و در خود ماشین‌حساب)
+const DEFAULT_PERCENTS = {
+    wage: 10,
+    profit: 7,
+    tax: 10
+};
+
+// بار اول: درصدهای عرف جایگزین مقدار صفر می‌شوند
+// (مقدارهایی که خودت قبلاً ذخیره کرده‌ای تغییر نمی‌کنند)
+if (!readStorage(STORAGE.defaultsApplied, false)) {
+    Object.keys(DEFAULT_PERCENTS).forEach(key => {
+        if (!settings[key]) {
+            settings[key] = DEFAULT_PERCENTS[key];
+            writeStorage(STORAGE[key], settings[key]);
+        }
+    });
+
+    writeStorage(STORAGE.defaultsApplied, true);
+}
 
 let priceMode = readStorage(STORAGE.priceMode, 'online');
 let priceUpdated = readStorage(STORAGE.priceUpdated, '');
@@ -669,12 +690,15 @@ function renderDashboard() {
                     : '● در انتظار دریافت قیمت آنلاین'
     );
 
-    safeText(
+    // زمان نرخ منبع و (در خط بعد) ساعت آخرین دریافت
+    safeHTML(
         'hero-price-updated',
         priceUpdated
-            ? 'زمان نرخ منبع: ' + formatPriceDate(priceUpdated) +
+            ? 'زمان نرخ منبع: ' +
+              escapeHtml(formatPriceDate(priceUpdated)) +
               (priceFetchedAt
-                  ? ' • آخرین دریافت: ' + formatClock(priceFetchedAt)
+                  ? '<br>آخرین دریافت: ' +
+                    escapeHtml(formatClock(priceFetchedAt))
                   : '')
             : 'هنوز قیمتی دریافت نشده است'
     );
@@ -1259,6 +1283,9 @@ $('save-price')?.addEventListener('click', () => {
     savePriceData();
     saveAll();
 
+    // درصدهای پیش‌فرض جدید در ماشین‌حساب اعمال می‌شوند
+    applyDefaultPercents();
+
     syncPriceInputs(oldPrice, settings.price);
 
     renderDashboard();
@@ -1372,6 +1399,8 @@ $('restore-data')?.addEventListener('change', async event => {
         savePriceData();
         saveAll();
 
+        applyDefaultPercents();
+
         startPriceUpdates();
 
         notify('اطلاعات با موفقیت بازیابی شد.');
@@ -1464,6 +1493,13 @@ const PERCENT_AMOUNT_MAP = {
     'exchange-tax': ['exchange', 'tax']
 };
 
+// فیلدهای ماشین‌حساب که از درصدهای پیش‌فرض تنظیمات پر می‌شوند
+const PERCENT_DEFAULT_TARGETS = {
+    wage: ['buy-wage', 'exchange-wage'],
+    profit: ['buy-profit', 'exchange-profit'],
+    tax: ['buy-tax', 'exchange-tax']
+};
+
 const PERCENT_SLIDER_MAX = 20;
 const PERCENT_MANUAL_MAX = 100;
 const PERCENT_STEP = 0.1;
@@ -1499,6 +1535,26 @@ function showPercentAmounts(results) {
             ? 'مبلغ: ' + money(amounts[part]) + ' تومان'
             : 'مبلغ: —';
     });
+}
+
+// قرار دادن اجرت، سود فروشنده و مالیات پیش‌فرض در ماشین‌حساب
+function applyDefaultPercents() {
+    Object.keys(PERCENT_DEFAULT_TARGETS).forEach(key => {
+        PERCENT_DEFAULT_TARGETS[key].forEach(id => {
+            const el = $(id);
+
+            if (!el) return;
+
+            el.value = clampPercent(
+                settings[key],
+                PERCENT_MANUAL_MAX
+            );
+
+            syncPercentSlider(id);
+        });
+    });
+
+    updateCalculator();
 }
 
 function setupPercentSliders() {
@@ -1588,6 +1644,9 @@ function setupPercentSliders() {
    ========================================= */
 
 setupPercentSliders();
+
+// اجرت، سود فروشنده و مالیات عرف (یا مقدار ذخیره‌شده تنظیمات)
+applyDefaultPercents();
 
 createPriceControls();
 
