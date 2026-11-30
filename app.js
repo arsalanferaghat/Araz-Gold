@@ -42,21 +42,20 @@ const STORAGE = {
     market: 'ag_market'
 };
 
-// ارقام فارسی با جداکننده «,» (خواناتر از ٬ در فونت‌های موبایل)
 const money = value =>
     new Intl.NumberFormat('fa-IR', {
         maximumFractionDigits: 0
-    }).format(Number(value) || 0).replace(/[٬،]/g, ',');
+    }).format(Number(value) || 0);
 
 const decimal = value =>
     new Intl.NumberFormat('fa-IR', {
         maximumFractionDigits: 3
-    }).format(Number(value) || 0).replace(/[٬،]/g, ',');
+    }).format(Number(value) || 0);
 
 const decimal2 = value =>
     new Intl.NumberFormat('fa-IR', {
         maximumFractionDigits: 2
-    }).format(Number(value) || 0).replace(/[٬،]/g, ',');
+    }).format(Number(value) || 0);
 
 const num = value => {
     if (typeof value === 'string') {
@@ -136,21 +135,6 @@ let marketData = readStorage(STORAGE.market, null) || {
     daily: null
 };
 
-// ثبت محلی آخرین نرخ هر روز؛ اگر سرور درصد تغییر نفرستاد از این استفاده می‌شود
-const DAILY_KEY = 'ag_daily_log';
-
-const TRACKED_KEYS = [
-    'gram18', 'gram24', 'gram21', 'mazaneh',
-    'usd', 'tether', 'ounce',
-    'coin_full', 'coin_half', 'coin_quarter'
-];
-
-let dailyLog = readStorage(DAILY_KEY, null) || {
-    day: '',
-    prev: {},
-    last: {}
-};
-
 let lastSyncedPrice = settings.price;
 let currentCalculation = null;
 let priceRequestRunning = false;
@@ -201,45 +185,6 @@ function escapeHtml(value) {
         '"': '&quot;',
         "'": '&#39;'
     })[char]);
-}
-
-function tehranDay() {
-    try {
-        return new Date().toLocaleDateString(
-            'en-CA',
-            { timeZone: 'Asia/Tehran' }
-        );
-    } catch {
-        return new Date().toISOString().slice(0, 10);
-    }
-}
-
-// بعد از هر دریافت موفق نرخ صدا زده می‌شود
-function updateDailyLog() {
-    const today = tehranDay();
-
-    if (dailyLog.day && dailyLog.day !== today) {
-        dailyLog.prev = { ...dailyLog.last };
-    }
-
-    dailyLog.day = today;
-
-    // تاریخچه ساده قیمت ۱۸ عیار (برای تحلیل محلی)
-    dailyLog.hist = dailyLog.hist || {};
-
-    if (settings.price > 0) dailyLog.hist[today] = settings.price;
-
-    Object.keys(dailyLog.hist).sort().slice(0, -30).forEach(day => {
-        delete dailyLog.hist[day];
-    });
-
-    TRACKED_KEYS.forEach(key => {
-        const value = currentValue(key);
-
-        if (value > 0) dailyLog.last[key] = value;
-    });
-
-    writeStorage(DAILY_KEY, dailyLog);
 }
 
 function formatDate() {
@@ -397,61 +342,11 @@ async function requestPriceFrom(url) {
 }
 
 // اعمال قیمت دریافت‌شده؛ نرخ قدیمی‌تر از نرخ فعلی جایگزین نمی‌شود
-// پاسخ Worker ممکن است داده را یک لایه داخل «forecast» یا «data» گذاشته باشد
-function normalizeForecast(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-
-    return raw.forecast || raw.data || raw;
-}
-
-function normalizeMarket(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-
-    const m = raw.market || raw.data || raw;
-
-    if (m.rows) return m;
-
-    if (Array.isArray(m)) return { rows: m };
-
-    const values = Object.values(m);
-
-    if (values.some(v => v && typeof v === 'object' && v.name_fa)) {
-        return { rows: m };
-    }
-
-    return m;
-}
-
-// ساختار Worker: prices / forecast / market در سطح اصلی؛ ساختار قدیمی: extra
-function extractExtra(data) {
-    if (data.extra) return data.extra;
-
-    if (data.prices || data.forecast || data.market) {
-        return {
-            prices: data.prices || null,
-            forecast: normalizeForecast(data.forecast),
-            market: normalizeMarket(data.market)
-        };
-    }
-
-    return null;
-}
-
 function applyPriceData(data) {
     // اطلاعات تکمیلی (سکه، حباب، پیشنهاد و تغییر نسبت به دیروز)
-    const incomingExtra = extractExtra(data);
-
-    if (incomingExtra || data.daily) {
-        const old = marketData.extra || {};
-
+    if (data.extra || data.daily) {
         marketData = {
-            extra: incomingExtra
-                ? {
-                    prices: incomingExtra.prices || old.prices || null,
-                    forecast: incomingExtra.forecast || old.forecast || null,
-                    market: incomingExtra.market || old.market || null
-                }
-                : marketData.extra,
+            extra: data.extra || marketData.extra,
             daily: data.daily || marketData.daily
         };
 
@@ -525,7 +420,6 @@ function applyPriceData(data) {
 
     // ذخیره هر چهار قیمت
     savePriceData();
-    updateDailyLog();
 
     // همگام‌سازی فیلدهای قیمت
     syncPriceInputs(oldPrice, newPrice);
@@ -683,8 +577,26 @@ function createPriceControls() {
 
     box.id = 'ag-price-controls';
 
+    box.style.cssText = `
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        gap:10px;
+        margin-top:10px;
+    `;
+
     box.innerHTML = `
-        <button type="button" id="ag-price-mode" class="secondary"></button>
+        <button type="button" id="ag-price-mode"
+            style="
+                border:1px solid #b99243;
+                background:#202326;
+                color:#e6c16d;
+                border-radius:9px;
+                padding:9px 13px;
+                cursor:pointer;
+                font-family:inherit;
+            ">
+        </button>
     `;
 
     target.insertAdjacentElement('afterend', box);
@@ -755,10 +667,6 @@ function show(page) {
     };
 
     safeText('page-title', titles[page] || 'Araz Gold');
-
-    document.body.dataset.page = page;
-
-    window.scrollTo(0, 0);
 }
 
 document.querySelectorAll('.nav[data-page]').forEach(button => {
@@ -779,46 +687,18 @@ function priceExtra(key) {
 }
 
 // قیمت فعلی هر قلم
-// نسبت‌های ثابت بازار طلا؛ وقتی منبع این نرخ‌ها را نفرستاده از روی ۱۸ عیار محاسبه می‌شوند
-const DERIVED_RATIO = {
-    gram24: 24 / 18,
-    gram21: 21 / 18,
-    mazaneh: 4.3318
-};
-
-function isDerived(key) {
-    return key in DERIVED_RATIO && !(num(priceExtra(key)?.price) > 0);
-}
-
 function currentValue(key) {
     if (key === 'gram18') return settings.price;
     if (key === 'usd') return settings.dollar;
     if (key === 'ounce') return settings.ounce;
     if (key === 'tether') return settings.tether;
 
-    const direct = num(priceExtra(key)?.price);
-
-    if (direct > 0) return direct;
-
-    if (key in DERIVED_RATIO && settings.price > 0) {
-        return Math.round(settings.price * DERIVED_RATIO[key]);
-    }
-
-    return 0;
+    return num(priceExtra(key)?.price);
 }
 
 // درصد تغییر نسبت به دیروز؛ اگر موجود نباشد null
 function changeFor(key, current) {
-    // نرخ محاسبه‌شده از ۱۸ عیار، همان درصد تغییر ۱۸ عیار را دارد
-    if (isDerived(key)) return changeFor('gram18', settings.price);
-
-    const entry = priceExtra(key);
-
-    const raw =
-        entry?.change_pct ??
-        entry?.change_percent ??
-        entry?.changePct ??
-        entry?.change_percentage;
+    const raw = priceExtra(key)?.change_pct;
 
     if (
         raw !== undefined &&
@@ -828,12 +708,7 @@ function changeFor(key, current) {
         return Number(raw);
     }
 
-    const prev =
-        num(entry?.prev_close) ||
-        num(entry?.previous_close) ||
-        num(marketData.daily?.prev?.[key]) ||
-        num(dailyLog.prev?.[key]);
-
+    const prev = num(marketData.daily?.prev?.[key]);
     const now = num(current);
 
     if (prev > 0 && now > 0) {
@@ -907,26 +782,6 @@ function paintRate(key, textId, badgeId, current, text) {
    DASHBOARD
    ========================================= */
 
-// «۲۶ میلیون و ۳۱۰ هزار تومان»
-function toWords(value) {
-    const n = Math.round(num(value));
-
-    if (n <= 0) return '';
-
-    const million = Math.floor(n / 1000000);
-    const thousand = Math.floor((n % 1000000) / 1000);
-    const rest = n % 1000;
-
-    const f = new Intl.NumberFormat('fa-IR');
-    const parts = [];
-
-    if (million) parts.push(f.format(million) + ' میلیون');
-    if (thousand) parts.push(f.format(thousand) + ' هزار');
-    if (rest) parts.push(f.format(rest));
-
-    return parts.join(' و ') + ' تومان';
-}
-
 function renderDashboard() {
     const balance = getBalance();
     const assetValue = balance * getGoldPrice();
@@ -950,8 +805,6 @@ function renderDashboard() {
             ? money(settings.price)
             : 'در انتظار دریافت قیمت'
     );
-
-    safeText('hero-gold-words', toWords(settings.price));
 
     const gold = priceExtra('gram18');
 
@@ -1095,30 +948,8 @@ function renderCoins() {
         if (!data || !(Number(data.price) > 0)) return '';
 
         const change = changeFor(key, data.price);
-
-        // ارزش طلای سکه و حباب: اگر منبع نفرستاد، از روی وزن و عیار سکه حساب می‌شود
-        const COIN_GRAMS = {
-            coin_full: 8.133,
-            coin_half: 4.0665,
-            coin_quarter: 2.03325
-        };
-
-        const gram24 = currentValue('gram24');
-
-        const goldValue = Number(data.gold_value) > 0
-            ? Number(data.gold_value)
-            : gram24 > 0 ? COIN_GRAMS[key] * 0.9 * gram24 : 0;
-
-        const bubbleRaw = Number(data.bubble_pct);
-
-        const bubble =
-            data.bubble_pct !== undefined &&
-            data.bubble_pct !== null &&
-            Number.isFinite(bubbleRaw)
-                ? bubbleRaw
-                : goldValue > 0
-                    ? (Number(data.price) / goldValue - 1) * 100
-                    : NaN;
+        const bubble = Number(data.bubble_pct);
+        const goldValue = Number(data.gold_value);
 
         return `
             <div class="coin-card">
@@ -1166,7 +997,7 @@ function renderRateRows() {
 
             const text = value > 0
                 ? (key === 'ounce' ? decimal2(value) : money(value)) +
-                  ' <small>' + unit + '</small>'
+                  ' ' + unit
                 : 'ثبت نشده';
 
             return `
@@ -1220,113 +1051,14 @@ function renderMarketState() {
     );
 }
 
-// تحلیل ساده محلی؛ فقط وقتی پیش‌بینی طلاسنج نرسیده باشد
-function localSuggestion() {
-    const notes = [];
-    let trend = null;
-
-    const days = Object.keys(dailyLog.hist || {}).sort();
-
-    if (days.length >= 2 && settings.price > 0) {
-        const base = dailyLog.hist[days[Math.max(0, days.length - 6)]];
-
-        if (base > 0) {
-            trend = (settings.price / base - 1) * 100;
-
-            notes.push(
-                'قیمت ۱۸ عیار در ' + money(Math.min(days.length - 1, 5)) +
-                ' روز ثبت‌شده ' +
-                (trend >= 0 ? 'بالا' : 'پایین') + ' رفته: ' +
-                fmtPct(trend)
-            );
-        }
-    }
-
-    const today = changeFor('gram18', settings.price);
-
-    if (Number.isFinite(today)) {
-        notes.push('تغییر امروز نسبت به دیروز: ' + fmtPct(today));
-
-        if (trend === null) trend = today;
-    }
-
-    const globalM = globalMazaneh();
-    const market = currentValue('mazaneh');
-
-    const bubble = globalM > 0 && market > 0
-        ? (market / globalM - 1) * 100
-        : null;
-
-    if (Number.isFinite(bubble)) {
-        notes.push('حباب آبشده نسبت به قیمت جهانی: ' + fmtPct(bubble));
-    }
-
-    if (trend === null && bubble === null) return null;
-
-    const rising = trend !== null && trend > 1;
-    const falling = trend !== null && trend < -1;
-    const highBubble = Number.isFinite(bubble) && bubble > 3;
-
-    let call = 'hold';
-    let callFa = 'نگه‌دار';
-    let verdict = 'روند مشخصی دیده نمی‌شود؛ فعلاً عجله لازم نیست.';
-
-    if (rising && highBubble) {
-        verdict = 'روند صعودی است اما بازار از قیمت جهانی گران‌تر شده؛ خرید را با احتیاط و پله‌ای انجام بده.';
-    } else if (rising) {
-        call = 'buy';
-        callFa = 'خرید پله‌ای';
-        verdict = 'روند صعودی است و حباب بالایی دیده نمی‌شود؛ خرید در چند نوبت منطقی‌تر است.';
-    } else if (falling) {
-        call = 'avoid';
-        callFa = 'صبر کن';
-        verdict = 'روند نزولی است؛ بهتر است برای ثبات قیمت صبر کنی.';
-    } else if (highBubble) {
-        verdict = 'حباب بالاست؛ برای خرید عجله نکن.';
-    }
-
-    return { call, call_fa: callFa, verdict_fa: verdict, notes };
-}
-
-function renderLocalSuggestion() {
-    const local = localSuggestion();
-
-    if (!local) {
-        safeHTML(
-            'today-suggestion',
-            '<div class="empty">پیش‌بینی طلاسنج هنوز نرسیده است و برای تحلیل ساده محلی هم داده کافی ثبت نشده. ' +
-            'با چند بار باز کردن برنامه در روزهای مختلف، تحلیل ساده ساخته می‌شود.</div>'
-        );
-        return;
-    }
-
-    const tone = local.call === 'buy'
-        ? 'up'
-        : local.call === 'avoid' ? 'down' : 'flat';
-
-    safeHTML(
-        'today-suggestion',
-        `
-            <div class="suggest-main ${tone}">
-                <small>تحلیل ساده برنامه (پیش‌بینی طلاسنج هنوز نرسیده)</small>
-                <strong class="val ${tone}">${escapeHtml(local.call_fa)}</strong>
-                <span>${escapeHtml(local.verdict_fa)}</span>
-            </div>
-            <ul class="suggest-notes">
-                ${local.notes.map(n => '<li>' + escapeHtml(n) + '</li>').join('')}
-            </ul>
-            <p class="muted">
-                این تحلیل فقط از روند قیمت‌های ثبت‌شده در همین دستگاه ساخته شده و دقت مدل طلاسنج را ندارد.
-            </p>
-        `
-    );
-}
-
 function renderSuggestion() {
     const forecast = marketData.extra?.forecast;
 
     if (!forecast) {
-        renderLocalSuggestion();
+        safeHTML(
+            'today-suggestion',
+            '<div class="empty">هنوز پیشنهادی دریافت نشده است.</div>'
+        );
         return;
     }
 
@@ -1406,129 +1138,8 @@ function renderSuggestion() {
     );
 }
 
-/* اونس جهانی، مظنه جهانی و حباب آبشده
-   مظنه جهانی = اونس × دلار ÷ ۳۱٫۱۰۳۵ × ۰٫۷۵ × ۴٫۳۳۱۸ */
-
-const GRAM_PER_OUNCE = 31.1035;
-const MESGHAL_RATIO = 4.3318;
-
-function globalMazaneh() {
-    if (!(settings.ounce > 0) || !(settings.dollar > 0)) return 0;
-
-    return settings.ounce * settings.dollar /
-        GRAM_PER_OUNCE * 0.75 * MESGHAL_RATIO;
-}
-
-function renderGlobal() {
-    if (!(settings.ounce > 0)) {
-        safeHTML('global-grid', NO_DATA_HTML);
-        return;
-    }
-
-    const globalM = globalMazaneh();
-    const market = currentValue('mazaneh');
-    const ounceChange = changeFor('ounce', settings.ounce);
-
-    const bubble = globalM > 0 && market > 0
-        ? (market / globalM - 1) * 100
-        : null;
-
-    const bubbleTone = !Number.isFinite(bubble)
-        ? 'flat'
-        : bubble > 0.05 ? 'warn' : bubble < -0.05 ? 'cool' : 'flat';
-
-    const bubbleText = Number.isFinite(bubble)
-        ? (bubble > 0 ? '+' : bubble < 0 ? '−' : '') +
-          decimal2(Math.abs(bubble)) + '٪'
-        : '—';
-
-    const bubbleNote = !Number.isFinite(bubble)
-        ? 'برای محاسبه، مظنه و دلار لازم است'
-        : bubble > 0.05
-            ? 'بازار گران‌تر از قیمت جهانی'
-            : bubble < -0.05
-                ? 'بازار ارزان‌تر از قیمت جهانی'
-                : 'بازار هم‌قیمت جهانی';
-
-    safeHTML('global-grid', `
-        <div class="coin-card">
-            <span class="chg-badge ${pctClass(ounceChange)}">
-                <em>امروز</em>
-                <b>${Number.isFinite(ounceChange) ? fmtPct(ounceChange) : '—'}</b>
-            </span>
-            <small>اونس جهانی طلا</small>
-            <strong class="val ${pctClass(ounceChange)}">
-                ${decimal2(settings.ounce)}
-            </strong>
-            <div class="hero-price-info">دلار / هر اونس</div>
-        </div>
-
-        <div class="coin-card">
-            <small>مظنه جهانی</small>
-            <strong class="val">${globalM > 0 ? money(globalM) : '—'}</strong>
-            <div class="hero-price-info">تومان / هر مثقال</div>
-        </div>
-
-        <div class="coin-card">
-            <small>حباب آبشده</small>
-            <strong class="val bubble ${bubbleTone}">${bubbleText}</strong>
-            <div class="hero-price-info">${bubbleNote}</div>
-        </div>
-
-        <div class="coin-card">
-            <small>هر گرم ۱۸ عیار جهانی</small>
-            <strong class="val">
-                ${globalM > 0 ? money(globalM / MESGHAL_RATIO) : '—'}
-            </strong>
-            <div class="hero-price-info">تومان</div>
-        </div>
-    `);
-}
-
-// نمایش اینکه منبع قیمت کدام داده‌ها را فرستاده (کمک برای رفع «ثبت نشده»ها)
-function renderDiagnostics() {
-    const el = $('data-diagnostics');
-
-    if (!el) return;
-
-    const prices = marketData.extra?.prices || {};
-
-    const rows = [
-        ['طلای ۱۸ عیار', settings.price > 0],
-        ['دلار', settings.dollar > 0],
-        ['اونس جهانی', settings.ounce > 0],
-        ['تتر', settings.tether > 0],
-        ['طلای ۲۴ عیار', num(prices.gram24?.price) > 0],
-        ['طلای ۲۱ عیار', num(prices.gram21?.price) > 0],
-        ['مظنه آبشده', num(prices.mazaneh?.price) > 0],
-        ['سکه امامی', num(prices.coin_full?.price) > 0],
-        ['نیم سکه', num(prices.coin_half?.price) > 0],
-        ['ربع سکه', num(prices.coin_quarter?.price) > 0],
-        ['درصد تغییر نسبت به دیروز', Object.values(prices)
-            .some(p => p && p.change_pct !== undefined && p.change_pct !== null) ||
-            !!marketData.daily?.prev],
-        ['وضعیت بازار', !!marketData.extra?.market?.rows],
-        ['پیش‌بینی طلاسنج', !!marketData.extra?.forecast]
-    ];
-
-    const keys = Object.keys(prices);
-
-    const keysHtml = '<div class="diag-keys">کلیدهای قیمت دریافتی: <code>' +
-        (keys.length ? keys.map(escapeHtml).join('، ') : 'هیچ') +
-        '</code></div>';
-
-    el.innerHTML = keysHtml + rows.map(r =>
-        '<div class="diag-row ' + (r[1] ? 'ok' : 'miss') + '">' +
-        '<span>' + r[0] + '</span><b>' +
-        (r[1] ? '✓ دریافت شد' : '✗ از منبع نرسیده') +
-        '</b></div>'
-    ).join('');
-}
-
 function renderMarketExtras() {
-    renderDiagnostics();
     renderCoins();
-    renderGlobal();
     renderRateRows();
     renderMarketState();
     renderSuggestion();
@@ -1722,24 +1333,6 @@ function percentAmount(amount, percent) {
     return amount * num(percent) / 100;
 }
 
-const PURITY_LABELS = {
-    750: '۱۸ عیار',
-    999: '۲۴ عیار',
-    875: '۲۱ عیار',
-    916: '۲۲ عیار'
-};
-
-function purityLabel(value) {
-    return PURITY_LABELS[num(value)] || '';
-}
-
-const EMPTY_CALC = (message, sub) => ({
-    total: 0,
-    amounts: null,
-    sub: sub || 'تومان',
-    details: message
-});
-
 function calculateBuy() {
     const weight = num($('buy-weight')?.value);
     const purity = num($('buy-purity')?.value);
@@ -1750,7 +1343,11 @@ function calculateBuy() {
     const extra = num($('buy-extra')?.value);
 
     if (weight <= 0 || purity <= 0 || price <= 0) {
-        return EMPTY_CALC('وزن، عیار و قیمت را وارد کنید.');
+        return {
+            total: 0,
+            amounts: null,
+            details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
+        };
     }
 
     const raw = rawGoldValue(weight, purity, price);
@@ -1760,22 +1357,20 @@ function calculateBuy() {
 
     const total = raw + wageAmount + profitAmount + taxAmount + extra;
 
-    const lines = [
-        'ارزش طلای خام: ' + money(raw),
-        'اجرت: ' + money(wageAmount),
-        'سود فروشنده: ' + money(profitAmount),
-        'مالیات: ' + money(taxAmount)
-    ];
-
-    if (extra > 0) lines.push('هزینه اضافی: ' + money(extra));
-
-    lines.push('جمع: ' + money(total));
-
     return {
         total,
-        amounts: { wage: wageAmount, profit: profitAmount, tax: taxAmount },
-        sub: 'تومان • ' + decimal(weight) + ' گرم ' + purityLabel(purity),
-        details: lines.join('\n')
+        amounts: {
+            wage: wageAmount,
+            profit: profitAmount,
+            tax: taxAmount
+        },
+        details: `
+            ارزش طلای خام: ${money(raw)} تومان
+            اجرت: ${money(wageAmount)} تومان
+            سود فروشنده: ${money(profitAmount)} تومان
+            مالیات: ${money(taxAmount)} تومان
+            هزینه اضافی: ${money(extra)} تومان
+        `
     };
 }
 
@@ -1787,27 +1382,28 @@ function calculateSell() {
     const extra = num($('sell-extra')?.value);
 
     if (weight <= 0 || purity <= 0 || price <= 0) {
-        return EMPTY_CALC('وزن، عیار و قیمت را وارد کنید.');
+        return {
+            total: 0,
+            amounts: null,
+            details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
+        };
     }
 
     const raw = rawGoldValue(weight, purity, price);
     const deductionAmount = percentAmount(raw, deduction);
     const total = raw - deductionAmount - extra;
 
-    const lines = [
-        'ارزش طلای خام: ' + money(raw),
-        'کسورات: ' + money(deductionAmount)
-    ];
-
-    if (extra > 0) lines.push('هزینه دیگر: ' + money(extra));
-
-    lines.push('جمع: ' + money(total));
-
     return {
         total,
-        amounts: { deduction: deductionAmount },
-        sub: 'تومان • ' + decimal(weight) + ' گرم ' + purityLabel(purity),
-        details: lines.join('\n')
+        amounts: {
+            deduction: deductionAmount
+        },
+        details: `
+            ارزش طلای خام: ${money(raw)} تومان
+            کسورات: ${money(deductionAmount)} تومان
+            هزینه اضافی: ${money(extra)} تومان
+            مبلغ نهایی فروش: ${money(total)} تومان
+        `
     };
 }
 
@@ -1823,11 +1419,17 @@ function calculateExchange() {
     const extra = num($('exchange-extra')?.value);
 
     if (
-        oldWeight <= 0 || oldPurity <= 0 ||
-        newWeight <= 0 || newPurity <= 0 ||
+        oldWeight <= 0 ||
+        oldPurity <= 0 ||
+        newWeight <= 0 ||
+        newPurity <= 0 ||
         price <= 0
     ) {
-        return EMPTY_CALC('اطلاعات طلای قدیمی و جدید را کامل وارد کنید.');
+        return {
+            total: 0,
+            amounts: null,
+            details: 'لطفاً اطلاعات طلای قدیمی و جدید را کامل وارد کنید.'
+        };
     }
 
     const oldValue = rawGoldValue(oldWeight, oldPurity, price);
@@ -1840,24 +1442,22 @@ function calculateExchange() {
     const newTotal = newValue + wageAmount + profitAmount + taxAmount + extra;
     const difference = newTotal - oldValue;
 
-    const lines = [
-        'ارزش طلای جدید: ' + money(newValue),
-        'اجرت: ' + money(wageAmount),
-        'سود فروشنده: ' + money(profitAmount),
-        'مالیات: ' + money(taxAmount)
-    ];
-
-    if (extra > 0) lines.push('سایر هزینه‌ها: ' + money(extra));
-
-    lines.push('کسر طلای قدیمی: ' + money(oldValue));
-    lines.push('مابه‌التفاوت: ' + money(difference));
-
     return {
         total: difference,
-        amounts: { wage: wageAmount, profit: profitAmount, tax: taxAmount },
-        sub: 'تومان • ' + decimal(oldWeight) + ' گرم ' + purityLabel(oldPurity) +
-            ' ← ' + decimal(newWeight) + ' گرم ' + purityLabel(newPurity),
-        details: lines.join('\n')
+        amounts: {
+            wage: wageAmount,
+            profit: profitAmount,
+            tax: taxAmount
+        },
+        details: `
+            ارزش طلای قدیمی: ${money(oldValue)} تومان
+            ارزش طلای جدید: ${money(newValue)} تومان
+            اجرت: ${money(wageAmount)} تومان
+            سود فروشنده: ${money(profitAmount)} تومان
+            مالیات: ${money(taxAmount)} تومان
+            هزینه اضافی: ${money(extra)} تومان
+            مبلغ نهایی تعویض: ${money(difference)} تومان
+        `
     };
 }
 
@@ -1874,7 +1474,7 @@ function renderCalculationDetails(details) {
 
     safeHTML(
         'calculator-details',
-        lines.map((line, i) => {
+        lines.map(line => {
             const index = line.indexOf(':');
 
             if (index === -1) {
@@ -1885,12 +1485,12 @@ function renderCalculationDetails(details) {
 
             const label = line.slice(0, index).trim();
             const value = line.slice(index + 1).trim();
-            const isTotal = i === lines.length - 1;
 
-            return '<div class="detail-row' +
-                (isTotal ? ' total' : '') +
-                '"><span>' + escapeHtml(label) +
-                '</span><b>' + escapeHtml(value) + '</b></div>';
+            return '<div class="detail-row"><span>' +
+                escapeHtml(label) +
+                '</span><b>' +
+                escapeHtml(value) +
+                '</b></div>';
         }).join('')
     );
 }
@@ -1917,8 +1517,7 @@ function updateCalculator() {
 
     // عدد بزرگ بالای صفحه (همیشه در دید)
     safeText('calc-sticky-title', titles[type]);
-    safeText('calc-sticky-amount', money(result.total));
-    safeText('calc-sticky-sub', result.sub || 'تومان');
+    safeText('calc-sticky-amount', money(result.total) + ' تومان');
 
     renderCalculationDetails(result.details);
 
@@ -1971,219 +1570,42 @@ calculatorInputs.forEach(id => {
    SELLER COMPARISON
    ========================================= */
 
-function activeCalcType() {
-    return document.querySelector('.calc-tab.active')?.dataset.calc || 'buy';
-}
-
-// خلاصه اختلاف برای نمایش و کپی
-function sellerDiffInfo() {
+function updateSellerComparison() {
     const sellerAmount = num($('seller-amount')?.value);
 
-    if (
-        sellerAmount <= 0 ||
-        !currentCalculation ||
-        !currentCalculation.total
-    ) {
-        return null;
-    }
+    const box = $('seller-difference')?.closest('.seller-diff');
 
-    const type = activeCalcType();
-    const total = currentCalculation.total;
-    const diff = sellerAmount - total;
-    const percent = Math.abs(diff) / Math.abs(total) * 100;
+    if (box) box.classList.remove('bad', 'good');
 
-    // خرید و تعویض: بیشتر گرفتن طلافروش به ضرر شماست
-    // فروش: بیشتر پرداختن طلافروش به نفع شماست
-    const moreIsBad = type !== 'sell';
-
-    let tone = 'even';
-
-    if (Math.abs(diff) >= 1) {
-        tone = (diff > 0) === moreIsBad ? 'bad' : 'good';
-    }
-
-    return { type, sellerAmount, diff, percent, tone };
-}
-
-function updateSellerComparison() {
-    const row = $('seller-diff-row');
-
-    if (row) row.classList.remove('bad', 'good', 'even');
-
-    const info = sellerDiffInfo();
-
-    if (!info) {
+    if (sellerAmount <= 0 || !currentCalculation) {
         safeText('seller-difference', '—');
         safeText('seller-comparison', 'مبلغ طلافروش را وارد کنید.');
         return;
     }
 
-    if (row) row.classList.add(info.tone);
-
-    if (info.tone === 'even') {
-        safeText('seller-difference', 'برابر');
-        safeText('seller-comparison', 'مبلغ طلافروش با محاسبه برنامه برابر است.');
-        return;
-    }
+    const difference = sellerAmount - currentCalculation.total;
 
     safeText(
         'seller-difference',
-        money(Math.abs(info.diff)) +
-        (info.diff > 0 ? ' بیشتر' : ' کمتر')
+        money(Math.abs(difference)) + ' تومان'
     );
-
-    const pct = decimal(Math.round(info.percent * 10) / 10) + '٪';
 
     let message;
 
-    if (info.type === 'sell') {
-        message = info.diff > 0
-            ? 'طلافروش ' + pct + ' بیشتر از محاسبه می‌پردازد.'
-            : 'طلافروش ' + pct + ' کمتر از محاسبه می‌پردازد.';
+    if (difference > 0) {
+        message = 'مبلغ طلافروش بیشتر از محاسبه برنامه است.';
+        if (box) box.classList.add('bad');
+    } else if (difference < 0) {
+        message = 'مبلغ طلافروش کمتر از محاسبه برنامه است.';
+        if (box) box.classList.add('good');
     } else {
-        message = info.diff > 0
-            ? 'طلافروش ' + pct + ' بیشتر از محاسبه می‌گیرد.'
-            : 'مبلغ طلافروش ' + pct + ' کمتر از محاسبه است.';
+        message = 'مبلغ اعلامی با محاسبه برنامه برابر است.';
     }
 
     safeText('seller-comparison', message);
 }
 
-// کادر مبلغ: جداکننده هزارگان هنگام تایپ (مکان مکان‌نما حفظ می‌شود)
-function formatMoneyInput(el) {
-    const raw = el.value;
-    const caret = el.selectionStart ?? raw.length;
-
-    const isDigit = ch => /[0-9۰-۹٠-٩]/.test(ch);
-
-    const digitsBefore = [...raw.slice(0, caret)].filter(isDigit).length;
-
-    if (![...raw].some(isDigit)) {
-        el.value = '';
-        return;
-    }
-
-    const formatted = money(Math.floor(num(raw)));
-
-    el.value = formatted;
-
-    let pos = formatted.length;
-
-    if (digitsBefore === 0) {
-        pos = 0;
-    } else {
-        let count = 0;
-
-        for (let i = 0; i < formatted.length; i++) {
-            if (isDigit(formatted[i])) {
-                count++;
-
-                if (count === digitsBefore) {
-                    pos = i + 1;
-                    break;
-                }
-            }
-        }
-    }
-
-    try {
-        el.setSelectionRange(pos, pos);
-    } catch { /* ignore */ }
-}
-
-$('seller-amount')?.addEventListener('input', event => {
-    formatMoneyInput(event.target);
-    updateSellerComparison();
-});
-
-/* =========================================
-   TOAST + COPY
-   ========================================= */
-
-function toast(message) {
-    let el = $('ag-toast');
-
-    if (!el) {
-        el = document.createElement('div');
-        el.id = 'ag-toast';
-        document.body.append(el);
-    }
-
-    el.textContent = message;
-    el.classList.add('show');
-
-    clearTimeout(toast.timer);
-
-    toast.timer = setTimeout(() => el.classList.remove('show'), 2200);
-}
-
-function calculationSummary() {
-    const type = activeCalcType();
-
-    const names = {
-        buy: 'خرید طلا',
-        sell: 'فروش طلا',
-        exchange: 'تعویض طلا'
-    };
-
-    const lines = [
-        'حساب‌وکتاب ' + names[type],
-        $('calc-sticky-title')?.textContent + ': ' +
-            $('calc-sticky-amount')?.textContent + ' تومان',
-        $('calc-sticky-sub')?.textContent,
-        ''
-    ];
-
-    String(currentCalculation?.details || '')
-        .split('\n')
-        .map(line => line.trim())
-        .filter(Boolean)
-        .forEach(line => lines.push(line));
-
-    const info = sellerDiffInfo();
-
-    if (info) {
-        lines.push('');
-        lines.push('مبلغ طلافروش: ' + money(info.sellerAmount));
-        lines.push(
-            'اختلاف: ' + (
-                info.tone === 'even'
-                    ? 'برابر'
-                    : money(Math.abs(info.diff)) +
-                      (info.diff > 0 ? ' بیشتر' : ' کمتر')
-            )
-        );
-    }
-
-    lines.push('', 'Araz Gold');
-
-    return lines.join('\n');
-}
-
-$('copy-calculation')?.addEventListener('click', async () => {
-    if (!currentCalculation || !currentCalculation.total) {
-        return toast('ابتدا اطلاعات محاسبه را وارد کنید.');
-    }
-
-    const text = calculationSummary();
-
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch {
-        const area = document.createElement('textarea');
-
-        area.value = text;
-        area.style.cssText = 'position:fixed;opacity:0';
-        document.body.append(area);
-        area.select();
-
-        try { document.execCommand('copy'); } catch { /* ignore */ }
-
-        area.remove();
-    }
-
-    toast('خلاصه محاسبه کپی شد.');
-});
+$('seller-amount')?.addEventListener('input', updateSellerComparison);
 
 /* =========================================
    SAVE CALCULATION
@@ -2496,8 +1918,8 @@ function showPercentAmounts(results) {
         const amounts = results?.[kind]?.amounts;
 
         el.textContent = amounts
-            ? money(amounts[part])
-            : '—';
+            ? 'مبلغ: ' + money(amounts[part]) + ' تومان'
+            : 'مبلغ: —';
     });
 }
 
@@ -2653,7 +2075,7 @@ function setupPercentSteppers() {
             const amount = document.createElement('div');
             amount.id = id + '-amount';
             amount.className = 'percent-amount';
-            amount.textContent = '—';
+            amount.textContent = 'مبلغ: —';
             control.append(amount);
         }
 
@@ -2685,13 +2107,6 @@ function setupPercentSteppers() {
 /* =========================================
    START APPLICATION
    ========================================= */
-
-// روی دسکتاپ کادر وزن و قیمت باز است؛ روی موبایل جمع می‌شود
-if (window.innerWidth > 820) {
-    document.querySelectorAll('.calc-inputs').forEach(el => {
-        el.open = true;
-    });
-}
 
 setupPercentSliders();
 
