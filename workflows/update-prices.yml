@@ -2,7 +2,7 @@ name: Update prices
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,21 +21,101 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Fetch prices from Worker
+      - name: Build prices.json
+        env:
+          TALASANJ_KEY: ${{ secrets.TALASANJ_KEY }}
         run: |
-          curl -fsS --retry 3 --retry-delay 5 --max-time 30 \
-            "https://araz-gold-price.arsalanfaraghat8.workers.dev/" \
-            -o prices.new.json
-
           python3 - <<'PY'
           import json
-          with open('prices.new.json', encoding='utf-8') as f:
-              data = json.load(f)
-          assert data.get('success') is True, 'success is not true'
-          assert float(data['gram18']) > 0, 'invalid gram18'
-          PY
+          import os
+          import urllib.request
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
 
-          mv prices.new.json prices.json
+          WORKER = "https://araz-gold-price.arsalanfaraghat8.workers.dev/"
+          API = "https://talasanj.info/api/v1"
+          SITE = "https://arsalanferaghat.github.io/Araz-Gold/"
+          KEY = os.environ.get("TALASANJ_KEY", "").strip()
+
+
+          def fetch(url, use_key=False):
+              headers = {
+                  "Accept": "application/json",
+                  "User-Agent": "ArazGold/1.0",
+                  "X-Client-Name": "ArazGold",
+                  "X-Client-Url": SITE,
+              }
+              if use_key and KEY:
+                  headers["Authorization"] = "Bearer " + KEY
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.loads(response.read().decode("utf-8"))
+
+
+          # 1) قیمت‌های پایه از Worker (طلا، دلار، اونس، تتر)
+          base = fetch(WORKER)
+          assert base.get("success") is True, "worker success is not true"
+          assert float(base["gram18"]) > 0, "invalid gram18"
+
+          # فایل قبلی (برای نگه‌داشتن داده‌های قبلی و قیمت دیروز)
+          try:
+              with open("prices.json", encoding="utf-8") as f:
+                  old = json.load(f)
+          except Exception:
+              old = {}
+
+          now = datetime.now(ZoneInfo("Asia/Tehran"))
+          extra = dict(old.get("extra") or {})
+
+          # 2) اطلاعات کامل طلاسنج: سکه، حباب، تغییر امروز، کمترین و بیشترین
+          try:
+              data = fetch(API + "/prices", use_key=True)
+              extra["prices"] = data.get("prices", {})
+              extra["pricesUpdatedAt"] = data.get("updated_at")
+          except Exception as error:
+              print("Talasanj prices failed:", error)
+
+          # 3) پیش‌بینی و وضعیت بازار (ساعتی یک بار؛ نیاز به کلید دارد)
+          if KEY and (now.minute < 15 or "forecast" not in extra):
+              for name in ("forecast", "market"):
+                  try:
+                      data = fetch(API + "/" + name, use_key=True)
+                      data.pop("attribution", None)
+                      extra[name] = data
+                  except Exception as error:
+                      print("Talasanj " + name + " failed:", error)
+
+          # 4) قیمت دیروز (برای نرخ‌هایی که درصد تغییرشان را API نمی‌دهد)
+          prices = extra.get("prices", {})
+          current = {
+              "gram18": base.get("gram18"),
+              "usd": base.get("usd"),
+              "ounce": base.get("ounce"),
+              "tether": base.get("tether"),
+          }
+          for key in ("gram24", "gram21", "mazaneh",
+                      "coin_full", "coin_half", "coin_quarter"):
+              item = prices.get(key)
+              if item and item.get("price"):
+                  current[key] = item["price"]
+          current = {k: v for k, v in current.items() if v}
+
+          daily = old.get("daily") or {}
+          today = now.strftime("%Y-%m-%d")
+          if daily.get("day") != today:
+              daily = {"day": today, "prev": daily.get("last", {}), "last": {}}
+          daily["last"] = {**daily.get("last", {}), **current}
+
+          out = dict(base)
+          out["extra"] = extra
+          out["daily"] = daily
+
+          with open("prices.json", "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=1, sort_keys=True)
+              f.write("\n")
+
+          print("prices.json updated")
+          PY
 
       - name: Commit if changed
         id: commit
