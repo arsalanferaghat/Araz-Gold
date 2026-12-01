@@ -39,7 +39,8 @@ const STORAGE = {
     priceFetched: 'ag_price_fetched',
     priceSource: 'ag_price_source',
     defaultsApplied: 'ag_defaults_v1',
-    market: 'ag_market'
+    market: 'ag_market',
+    theme: 'ag_theme'
 };
 
 const money = value =>
@@ -142,6 +143,38 @@ let priceRequestStartedAt = 0;
 let priceRequestId = 0;
 let priceRetryTimer = null;
 let priceTimer = null;
+
+/* =========================================
+   THEME (حالت روز / شب)
+   پیش‌فرض روز (سفید)؛ با دکمه‌ی کنار منو شب می‌شود
+   ========================================= */
+
+let theme = readStorage(STORAGE.theme, 'light') === 'dark'
+    ? 'dark'
+    : 'light';
+
+function applyTheme(value) {
+    theme = value === 'dark' ? 'dark' : 'light';
+
+    document.documentElement.setAttribute('data-theme', theme);
+
+    const button = document.getElementById('theme-toggle');
+
+    if (button) {
+        button.textContent = theme === 'dark'
+            ? '☀ حالت روز'
+            : '☾ حالت شب';
+
+        button.setAttribute(
+            'aria-pressed',
+            theme === 'dark' ? 'true' : 'false'
+        );
+    }
+
+    document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', theme === 'dark' ? '#101112' : '#ffffff');
+}
 
 /* =========================================
    GENERAL FUNCTIONS
@@ -585,19 +618,8 @@ function createPriceControls() {
         margin-top:10px;
     `;
 
-    box.innerHTML = `
-        <button type="button" id="ag-price-mode"
-            style="
-                border:1px solid #b99243;
-                background:#202326;
-                color:#e6c16d;
-                border-radius:9px;
-                padding:9px 13px;
-                cursor:pointer;
-                font-family:inherit;
-            ">
-        </button>
-    `;
+    box.innerHTML =
+        '<button type="button" id="ag-price-mode" class="mode-btn"></button>';
 
     target.insertAdjacentElement('afterend', box);
 
@@ -894,8 +916,7 @@ function renderDashboard() {
         'recent-list',
         rows.length
             ? rows.slice(0, 5).map(t => `
-                <div class="panel-head"
-                     style="padding:10px 0;border-bottom:1px solid #303438">
+                <div class="panel-head recent-row">
                     <span>
                         ${t.type === 'buy' ? 'خرید' : 'فروش'}
                         • ${decimal(t.weight)} گرم
@@ -1495,6 +1516,43 @@ function renderCalculationDetails(details) {
     );
 }
 
+// خلاصه‌ی ورودی‌های جمع‌شده (وزن، عیار، قیمت، هزینه)
+function purityLabel(id) {
+    return $(id)?.selectedOptions?.[0]?.textContent?.trim() || '';
+}
+
+function updateFoldSummaries() {
+    const buyExtra = num($('buy-extra')?.value);
+    const sellExtra = num($('sell-extra')?.value);
+    const exchangeExtra = num($('exchange-extra')?.value);
+
+    safeText(
+        'buy-fold-summary',
+        decimal(num($('buy-weight')?.value)) + ' گرم • ' +
+        purityLabel('buy-purity') + ' • هر گرم ' +
+        money(num($('buy-price')?.value)) +
+        (buyExtra > 0 ? ' • هزینه اضافی ' + money(buyExtra) : '')
+    );
+
+    safeText(
+        'sell-fold-summary',
+        decimal(num($('sell-weight')?.value)) + ' گرم • ' +
+        purityLabel('sell-purity') + ' • هر گرم ' +
+        money(num($('sell-price')?.value)) +
+        (sellExtra > 0 ? ' • کسر هزینه ' + money(sellExtra) : '')
+    );
+
+    safeText(
+        'exchange-fold-summary',
+        'قدیمی: ' + decimal(num($('old-weight')?.value)) + ' گرم ' +
+        purityLabel('old-purity') + ' • جدید: ' +
+        decimal(num($('new-weight')?.value)) + ' گرم ' +
+        purityLabel('new-purity') + ' • هر گرم ' +
+        money(num($('exchange-price')?.value)) +
+        (exchangeExtra > 0 ? ' • هزینه ' + money(exchangeExtra) : '')
+    );
+}
+
 function updateCalculator() {
     const results = {
         buy: calculateBuy(),
@@ -1520,6 +1578,8 @@ function updateCalculator() {
     safeText('calc-sticky-amount', money(result.total) + ' تومان');
 
     renderCalculationDetails(result.details);
+
+    updateFoldSummaries();
 
     showPercentAmounts(results);
 
@@ -2067,7 +2127,11 @@ function setupPercentSteppers() {
         input.replaceWith(control);
 
         box.append(input, sign);
-        stepper.append(minus, box, plus);
+        const stepRow = document.createElement('div');
+        stepRow.className = 'step-row';
+        stepRow.append(minus, plus);
+
+        stepper.append(box, stepRow);
         control.append(stepper);
 
         // مبلغ تومانی درصد
@@ -2107,6 +2171,13 @@ function setupPercentSteppers() {
 /* =========================================
    START APPLICATION
    ========================================= */
+
+applyTheme(theme);
+
+$('theme-toggle')?.addEventListener('click', () => {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
+    writeStorage(STORAGE.theme, theme);
+});
 
 setupPercentSliders();
 
