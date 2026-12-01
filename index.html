@@ -12,7 +12,6 @@
 
   <link rel="manifest" href="manifest.json">
   <script>
-    /* حالت روز/شب قبل از نمایش صفحه اعمال می‌شود (بدون پرش رنگ) */
     try {
       var t = JSON.parse(localStorage.getItem('ag_theme'));
       document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
@@ -27,24 +26,26 @@
 
   <aside class="sidebar">
 
-    <div class="brand">
-      <span class="gold">◆</span>
-      <div>
-        <b>Araz Gold</b>
-        <small>سامانه هوشمند معاملات طلا</small>
-      </div>
-    </div>
-
-    <div class="side-tools">
-      <div class="connection-status">
-        <span id="connection-indicator"></span>
-        <span id="connection-status">در حال بررسی اتصال...</span>
+    <div class="brand-row">
+      <div class="brand">
+        <span class="gold brand-logo" aria-hidden="true">❖</span>
+        <div>
+          <b class="brand-title">Araz Gold</b>
+          <small>سامانه هوشمند معاملات طلا</small>
+        </div>
       </div>
 
-      <button id="theme-toggle" class="theme-toggle" type="button"
-              aria-pressed="false">
-        ☾ حالت شب
-      </button>
+      <div class="side-tools">
+        <div class="connection-status">
+          <span id="connection-indicator"></span>
+          <span id="connection-status">در حال بررسی اتصال...</span>
+        </div>
+
+        <button id="theme-toggle" class="theme-toggle" type="button"
+                aria-pressed="false" title="تغییر حالت شب و روز">
+          ☾
+        </button>
+      </div>
     </div>
 
     <nav>
@@ -59,6 +60,10 @@
 
       <button class="nav" data-page="trade">
         ⇄ <span>ثبت خرید و فروش</span>
+      </button>
+
+      <button class="nav" data-page="talasanj-calc">
+        🧮 <span>ماشین‌حساب طلاسنج</span>
       </button>
 
       <button class="nav" data-page="history">
@@ -97,7 +102,7 @@
           <span id="hero-price-status" class="hero-price-status"></span>
         </div>
 
-        <a class="price-source"
+        <a class="price-source talasanj-credit"
            href="https://talasanj.info"
            target="_blank"
            rel="noopener noreferrer">قیمت‌ها از طلاسنج</a>
@@ -196,7 +201,7 @@
         <article class="panel suggest-panel">
           <div class="panel-head">
             <h3>پیشنهاد امروز</h3>
-            <a class="price-source"
+            <a class="price-source talasanj-credit"
                href="https://talasanj.info/پیش-بینی-قیمت-طلا"
                target="_blank"
                rel="noopener noreferrer">پیش‌بینی از طلاسنج</a>
@@ -242,7 +247,6 @@
             <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
           </div>
         </article>
-
 
       </div>
 
@@ -353,55 +357,155 @@
 
       <div class="trade-extra">
 
-      <!-- آمار دارایی -->
+        <div class="grid stats">
 
-      <div class="grid stats">
+          <article class="stat">
+            <span>موجودی طلا</span>
+            <strong id="gold-balance">۰٫۰۰۰ گرم</strong>
+            <small>بر اساس معاملات ثبت‌شده</small>
+          </article>
 
-        <article class="stat">
-          <span>موجودی طلا</span>
-          <strong id="gold-balance">۰٫۰۰۰ گرم</strong>
-          <small>بر اساس معاملات ثبت‌شده</small>
-        </article>
+          <article class="stat">
+            <span>ارزش تقریبی دارایی</span>
+            <strong id="asset-value">۰ تومان</strong>
+            <small>بر اساس آخرین قیمت ذخیره‌شده</small>
+          </article>
 
-        <article class="stat">
-          <span>ارزش تقریبی دارایی</span>
-          <strong id="asset-value">۰ تومان</strong>
-          <small>بر اساس آخرین قیمت ذخیره‌شده</small>
-        </article>
+          <article class="stat">
+            <span>تعداد معاملات</span>
+            <strong id="trade-count">۰</strong>
+            <small>مجموع خرید و فروش</small>
+          </article>
 
-        <article class="stat">
-          <span>تعداد معاملات</span>
-          <strong id="trade-count">۰</strong>
-          <small>مجموع خرید و فروش</small>
-        </article>
+          <article class="stat">
+            <span>سود و زیان</span>
+            <strong id="profit">۰ تومان</strong>
+            <small>بر اساس اطلاعات ثبت‌شده</small>
+          </article>
 
-        <article class="stat">
-          <span>سود و زیان</span>
-          <strong id="profit">۰ تومان</strong>
-          <small>بر اساس اطلاعات ثبت‌شده</small>
+        </div>
+
+        <article class="panel">
+
+          <div class="panel-head">
+            <h3>آخرین معاملات</h3>
+
+            <button class="text-btn" data-go="history">
+              مشاهده همه
+            </button>
+          </div>
+
+          <div id="recent-list" class="empty">
+            هنوز معامله‌ای ثبت نشده است.
+          </div>
+
         </article>
 
       </div>
 
-      <!-- آخرین معاملات -->
+    </section>
 
-      <article class="panel">
+    <!-- ماشین‌حساب طلاسنج (بعد از ثبت خرید و فروش) -->
+
+    <section id="talasanj-calc" class="page">
+
+      <article class="panel form-panel ts-calc-panel">
 
         <div class="panel-head">
-          <h3>آخرین معاملات</h3>
+          <div>
+            <h2>ماشین‌حساب طلا (الهام‌گرفته از طلاسنج)</h2>
+            <p class="muted">
+              محاسبه قیمت طلا بر اساس گرم، مثقال، عیار، اجرت، سود فروشنده و مالیات
+            </p>
+          </div>
 
-          <button class="text-btn" data-go="history">
-            مشاهده همه
+          <a class="price-source talasanj-credit"
+             href="https://talasanj.info"
+             target="_blank"
+             rel="noopener noreferrer">قیمت‌ها از طلاسنج</a>
+        </div>
+
+        <div class="ts-mode-switch">
+          <button type="button" class="ts-mode-btn active" data-ts-mode="gram">
+            محاسبه بر اساس گرم و عیار
+          </button>
+          <button type="button" class="ts-mode-btn" data-ts-mode="mesghal">
+            محاسبه بر اساس مثقال (آبشده)
           </button>
         </div>
 
-        <div id="recent-list" class="empty">
-          هنوز معامله‌ای ثبت نشده است.
+        <div class="form-grid ts-grid">
+
+          <label id="ts-weight-label">
+            وزن طلا (گرم)
+            <input id="ts-weight" type="number" min="0" step="0.001" value="10">
+          </label>
+
+          <label id="ts-purity-label">
+            عیار طلا
+            <select id="ts-purity">
+              <option value="750" selected>طلای ۱۸ عیار (۷۵۰)</option>
+              <option value="999">طلای ۲۴ عیار (۹۹۹)</option>
+              <option value="875">طلای ۲۱ عیار (۸۷۵)</option>
+              <option value="916">طلای ۲۲ عیار (۹۱۶)</option>
+            </select>
+          </label>
+
+          <label>
+            قیمت پایه هر گرم ۱۸ عیار (تومان)
+            <input id="ts-gram18-price" type="number" min="0">
+          </label>
+
+          <label>
+            اجرت ساخت (%)
+            <input id="ts-wage-pct" type="number" min="0" max="100" step="0.1" value="10">
+          </label>
+
+          <label>
+            سود فروشنده (%)
+            <input id="ts-profit-pct" type="number" min="0" max="100" step="0.1" value="7">
+          </label>
+
+          <label>
+            مالیات ارزش افزوده (%)
+            <input id="ts-tax-pct" type="number" min="0" max="100" step="0.1" value="10">
+          </label>
+
+        </div>
+
+        <div class="ts-summary-box">
+          <div class="ts-row">
+            <span>ارزش طلای خام</span>
+            <b id="ts-raw-amount">۰ تومان</b>
+          </div>
+          <div class="ts-row">
+            <span>مبلغ اجرت ساخت</span>
+            <b id="ts-wage-amount">۰ تومان</b>
+          </div>
+          <div class="ts-row">
+            <span>مبلغ سود فروشنده</span>
+            <b id="ts-profit-amount">۰ تومان</b>
+          </div>
+          <div class="ts-row">
+            <span>مبلغ مالیات</span>
+            <b id="ts-tax-amount">۰ تومان</b>
+          </div>
+          <div class="ts-row ts-total-row">
+            <span>مبلغ نهایی قابل پرداخت</span>
+            <b id="ts-final-amount">۰ تومان</b>
+          </div>
+        </div>
+
+        <div class="ts-actions">
+          <button type="button" class="secondary" id="ts-use-live-price">
+            استفاده از نرخ لحظه‌ای ۱۸ عیار
+          </button>
+          <button type="button" class="primary" id="ts-send-to-trade">
+            انتقال به فرم ثبت معامله
+          </button>
         </div>
 
       </article>
-
-      </div>
 
     </section>
 
@@ -451,7 +555,7 @@
 
     </section>
 
-    <!-- حساب‌وکتاب طلافروشی (روشن، با عدد بزرگ) -->
+    <!-- حساب‌وکتاب طلافروشی -->
 
     <section id="calculator" class="page">
 
@@ -462,8 +566,6 @@
         <p class="muted">
           محاسبه سریع خرید، فروش و تعویض طلا برای بررسی حساب طلافروش
         </p>
-
-        <!-- بخش ثابت بالای صفحه: نوع محاسبه و عدد بزرگ -->
 
         <div class="calc-top">
 
@@ -490,8 +592,6 @@
 
         </div>
 
-        <!-- خرید -->
-
         <div id="calc-buy" class="calc-section active">
 
           <details class="calc-fold">
@@ -504,34 +604,30 @@
 
             <div class="form-grid">
 
-            <label>
-              وزن طلا (گرم)
+              <label>
+                وزن طلا (گرم)
+                <input id="buy-weight" type="number" min="0" step="0.001" value="1">
+              </label>
 
-              <input id="buy-weight" type="number" min="0" step="0.001" value="1">
-            </label>
+              <label>
+                عیار طلا
+                <select id="buy-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
 
-            <label>
-              عیار طلا
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="buy-price" type="number" min="0">
+              </label>
 
-              <select id="buy-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="buy-price" type="number" min="0">
-            </label>
-
-            <label>
-              هزینه اضافی (تومان)
-
-              <input id="buy-extra" type="number" min="0" value="0">
-            </label>
+              <label>
+                هزینه اضافی (تومان)
+                <input id="buy-extra" type="number" min="0" value="0">
+              </label>
 
             </div>
           </details>
@@ -557,8 +653,6 @@
 
         </div>
 
-        <!-- فروش -->
-
         <div id="calc-sell" class="calc-section">
 
           <details class="calc-fold">
@@ -571,34 +665,30 @@
 
             <div class="form-grid">
 
-            <label>
-              وزن طلا (گرم)
+              <label>
+                وزن طلا (گرم)
+                <input id="sell-weight" type="number" min="0" step="0.001" value="1">
+              </label>
 
-              <input id="sell-weight" type="number" min="0" step="0.001" value="1">
-            </label>
+              <label>
+                عیار طلا
+                <select id="sell-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
 
-            <label>
-              عیار طلا
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="sell-price" type="number" min="0">
+              </label>
 
-              <select id="sell-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="sell-price" type="number" min="0">
-            </label>
-
-            <label>
-              کسر هزینه دیگر (تومان)
-
-              <input id="sell-extra" type="number" min="0" value="0">
-            </label>
+              <label>
+                کسر هزینه دیگر (تومان)
+                <input id="sell-extra" type="number" min="0" value="0">
+              </label>
 
             </div>
           </details>
@@ -614,8 +704,6 @@
 
         </div>
 
-        <!-- تعویض -->
-
         <div id="calc-exchange" class="calc-section">
 
           <details class="calc-fold">
@@ -628,51 +716,45 @@
 
             <div class="form-grid">
 
-            <label>
-              وزن طلای قدیمی (گرم)
+              <label>
+                وزن طلای قدیمی (گرم)
+                <input id="old-weight" type="number" min="0" step="0.001" value="1">
+              </label>
 
-              <input id="old-weight" type="number" min="0" step="0.001" value="1">
-            </label>
+              <label>
+                عیار طلای قدیمی
+                <select id="old-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
 
-            <label>
-              عیار طلای قدیمی
+              <label>
+                وزن طلای جدید (گرم)
+                <input id="new-weight" type="number" min="0" step="0.001" value="1">
+              </label>
 
-              <select id="old-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
+              <label>
+                عیار طلای جدید
+                <select id="new-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
 
-            <label>
-              وزن طلای جدید (گرم)
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="exchange-price" type="number" min="0">
+              </label>
 
-              <input id="new-weight" type="number" min="0" step="0.001" value="1">
-            </label>
-
-            <label>
-              عیار طلای جدید
-
-              <select id="new-purity">
-                <option value="750">۱۸ عیار</option>
-                <option value="999">۲۴ عیار</option>
-                <option value="875">۲۱ عیار</option>
-                <option value="916">۲۲ عیار</option>
-              </select>
-            </label>
-
-            <label>
-              قیمت هر گرم طلای ۱۸ عیار (تومان)
-
-              <input id="exchange-price" type="number" min="0">
-            </label>
-
-            <label>
-              سایر هزینه‌ها (تومان)
-
-              <input id="exchange-extra" type="number" min="0" value="0">
-            </label>
+              <label>
+                سایر هزینه‌ها (تومان)
+                <input id="exchange-extra" type="number" min="0" value="0">
+              </label>
 
             </div>
           </details>
@@ -698,8 +780,6 @@
 
         </div>
 
-        <!-- ریز محاسبه: هر مورد در یک خط -->
-
         <div class="calc-details-box">
           <h4>ریز محاسبه</h4>
 
@@ -711,8 +791,6 @@
         <button id="save-calculation" class="primary" type="button">
           ذخیره محاسبه در سوابق
         </button>
-
-        <!-- مبلغ طلافروش و اختلاف: آخر صفحه، همیشه در دید -->
 
         <div class="calc-bottom">
 
@@ -797,37 +875,31 @@
         <div class="form-grid">
           <label>
             قیمت هر گرم طلای ۱۸ عیار (تومان)
-
             <input id="setting-price" type="number" min="0">
           </label>
 
           <label>
             قیمت اونس جهانی (دلار)
-
             <input id="setting-ounce" type="number" min="0">
           </label>
 
           <label>
             نرخ دلار (تومان)
-
             <input id="setting-dollar" type="number" min="0">
           </label>
 
           <label>
             اجرت پیش‌فرض (%)
-
             <input id="setting-wage" type="number" min="0" step="0.01">
           </label>
 
           <label>
             سود فروشنده پیش‌فرض (%)
-
             <input id="setting-profit" type="number" min="0" step="0.01">
           </label>
 
           <label>
             مالیات پیش‌فرض (%)
-
             <input id="setting-tax" type="number" min="0" step="0.01">
           </label>
 
@@ -869,7 +941,6 @@
 
         <label>
           بازیابی فایل پشتیبان
-
           <input id="restore-data" type="file" accept=".json">
         </label>
 
@@ -883,7 +954,7 @@
       • نسخه توسعه اولیه
       <br>
       <a
-        class="price-source"
+        class="price-source talasanj-credit"
         href="https://talasanj.info"
         target="_blank"
         rel="noopener noreferrer"
@@ -894,7 +965,13 @@
 
   </main>
 
-  <script src="app.js?v=6"></script>
+  <!-- دکمه شناور پایین صفحه برای نصب برنامه روی گوشی -->
+  <button id="pwa-install-btn" class="pwa-fab" type="button" aria-label="نصب برنامه روی صفحه">
+    <span>📲</span>
+    <b>نصب برنامه</b>
+  </button>
+
+  <script src="app.js?v=7"></script>
 
 </body>
 </html>
