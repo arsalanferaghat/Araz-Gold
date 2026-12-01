@@ -148,6 +148,10 @@ let tsCalcMode = 'gram';
    THEME (حالت روز / شب — فقط شکلک ماه و خورشید)
    ========================================= */
 
+/* =========================================
+   THEME (حالت روز / شب — متن اصلی)
+   ========================================= */
+
 let theme = readStorage(STORAGE.theme, 'light') === 'dark'
     ? 'dark'
     : 'light';
@@ -160,7 +164,10 @@ function applyTheme(value) {
     const button = document.getElementById('theme-toggle');
 
     if (button) {
-        button.textContent = theme === 'dark' ? '☀' : '☾';
+        button.textContent = theme === 'dark'
+            ? '☀ حالت روز'
+            : '☾ حالت شب';
+
         button.setAttribute(
             'aria-pressed',
             theme === 'dark' ? 'true' : 'false'
