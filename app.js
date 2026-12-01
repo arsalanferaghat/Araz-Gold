@@ -94,7 +94,6 @@ function writeStorage(key, value) {
 let trades = readStorage(STORAGE.trades, []);
 let calculations = readStorage(STORAGE.calculations, []);
 
-
 let settings = {
     price: num(readStorage(STORAGE.price, 0)),
     ounce: num(readStorage(STORAGE.ounce, 0)),
@@ -113,7 +112,6 @@ const DEFAULT_PERCENTS = {
 };
 
 // بار اول: درصدهای عرف جایگزین مقدار صفر می‌شوند
-// (مقدارهایی که خودت قبلاً ذخیره کرده‌ای تغییر نمی‌کنند)
 if (!readStorage(STORAGE.defaultsApplied, false)) {
     Object.keys(DEFAULT_PERCENTS).forEach(key => {
         if (!settings[key]) {
@@ -143,10 +141,11 @@ let priceRequestStartedAt = 0;
 let priceRequestId = 0;
 let priceRetryTimer = null;
 let priceTimer = null;
+let deferredInstallPrompt = null;
+let tsCalcMode = 'gram';
 
 /* =========================================
-   THEME (حالت روز / شب)
-   پیش‌فرض روز (سفید)؛ با دکمه‌ی کنار منو شب می‌شود
+   THEME (حالت روز / شب — فقط شکلک ماه و خورشید)
    ========================================= */
 
 let theme = readStorage(STORAGE.theme, 'light') === 'dark'
@@ -161,10 +160,7 @@ function applyTheme(value) {
     const button = document.getElementById('theme-toggle');
 
     if (button) {
-        button.textContent = theme === 'dark'
-            ? '☀ حالت روز'
-            : '☾ حالت شب';
-
+        button.textContent = theme === 'dark' ? '☀' : '☾';
         button.setAttribute(
             'aria-pressed',
             theme === 'dark' ? 'true' : 'false'
@@ -292,7 +288,8 @@ function syncPriceInputs(oldPrice, newPrice) {
         'unit-price',
         'buy-price',
         'sell-price',
-        'exchange-price'
+        'exchange-price',
+        'ts-gram18-price'
     ];
 
     priceFields.forEach(id => {
@@ -315,6 +312,7 @@ function syncPriceInputs(oldPrice, newPrice) {
 
     updateTradeTotal();
     updateCalculator();
+    updateTalasanjCalc();
 }
 
 /* =========================================
@@ -330,7 +328,6 @@ function scheduleRetry() {
     }, PRICE_RETRY_DELAY);
 }
 
-// دریافت قیمت از یک منبع (با مهلت زمانی)
 async function requestPriceFrom(url) {
     const controller = new AbortController();
 
@@ -374,12 +371,21 @@ async function requestPriceFrom(url) {
     }
 }
 
-// اعمال قیمت دریافت‌شده؛ نرخ قدیمی‌تر از نرخ فعلی جایگزین نمی‌شود
 function applyPriceData(data) {
-    // اطلاعات تکمیلی (سکه، حباب، پیشنهاد و تغییر نسبت به دیروز)
-    if (data.extra || data.daily) {
+    // پشتیبانی از ساختار ریشه prices.json و همچنین data.extra
+    const normalizedExtra = data.extra || (
+        data.prices || data.forecast || data.market
+            ? {
+                prices: data.prices || marketData.extra?.prices || null,
+                forecast: data.forecast || marketData.extra?.forecast || null,
+                market: data.market || marketData.extra?.market || null
+            }
+            : null
+    );
+
+    if (normalizedExtra || data.daily) {
         marketData = {
-            extra: data.extra || marketData.extra,
+            extra: normalizedExtra || marketData.extra,
             daily: data.daily || marketData.daily
         };
 
@@ -389,7 +395,6 @@ function applyPriceData(data) {
     const incoming = new Date(data.updatedAt).getTime();
     const current = new Date(priceUpdated).getTime();
 
-    // زمان دریافت همیشه ثبت می‌شود
     priceFetchedAt = new Date().toISOString();
 
     const isOlder =
@@ -413,51 +418,29 @@ function applyPriceData(data) {
     const oldPrice = settings.price;
     const newPrice = Number(data.gram18);
 
-    // قیمت طلای ۱۸ عیار
     settings.price = newPrice;
     lastSyncedPrice = newPrice;
 
-    // نرخ آنلاین دلار
     const newDollar = Number(data.usd);
-
-    if (
-        Number.isFinite(newDollar) &&
-        newDollar > 0
-    ) {
+    if (Number.isFinite(newDollar) && newDollar > 0) {
         settings.dollar = newDollar;
     }
 
-    // نرخ آنلاین اونس جهانی
     const newOunce = Number(data.ounce);
-
-    if (
-        Number.isFinite(newOunce) &&
-        newOunce > 0
-    ) {
+    if (Number.isFinite(newOunce) && newOunce > 0) {
         settings.ounce = newOunce;
     }
 
-    // نرخ آنلاین تتر از نوبیتکس
     const newTether = Number(data.tether);
-
-    if (
-        Number.isFinite(newTether) &&
-        newTether > 0
-    ) {
+    if (Number.isFinite(newTether) && newTether > 0) {
         settings.tether = newTether;
     }
 
-    // زمان نرخ منبع و نام منبع
     priceUpdated = data.updatedAt || new Date().toISOString();
     priceSource = 'Talasanj';
 
-    // ذخیره هر چهار قیمت
     savePriceData();
-
-    // همگام‌سازی فیلدهای قیمت
     syncPriceInputs(oldPrice, newPrice);
-
-    // به‌روزرسانی تمام قسمت‌ها
     render();
 
     updatePriceStatus(
@@ -473,7 +456,6 @@ async function fetchOnlinePrice() {
         return false;
     }
 
-    // درخواست قبلی در جریان است؛ فقط اگر گیر کرده باشد رها می‌شود
     if (priceRequestRunning) {
         const stuck =
             Date.now() - priceRequestStartedAt >
@@ -492,16 +474,12 @@ async function fetchOnlinePrice() {
     let received = false;
     let timedOut = false;
 
-    // همه منابع هم‌زمان؛ هر کدام زودتر رسید همان لحظه اعمال می‌شود
     await Promise.all(
         PRICE_SOURCES.map(async source => {
             try {
                 const data = await requestPriceFrom(source.url);
-
                 applyPriceData(data);
-
                 received = true;
-
             } catch (error) {
                 if (error.name === 'AbortError') {
                     timedOut = true;
@@ -521,14 +499,13 @@ async function fetchOnlinePrice() {
     }
 
     if (!received) {
-        // اول نمایش، بعد پیام خطا (تا پیام خطا پاک نشود)
         render();
 
         updatePriceStatus(
             timedOut
                 ? 'مهلت دریافت قیمت تمام شد؛ چند ثانیه دیگر دوباره تلاش می‌شود'
                 : settings.price > 0
-                    ? 'عدم دریافت نرخ جدید؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند'
+                    ? 'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند'
                     : 'دریافت قیمت ناموفق بود؛ دوباره تلاش می‌شود',
             'error'
         );
@@ -541,7 +518,6 @@ async function fetchOnlinePrice() {
     return true;
 }
 
-// دریافت فوری قیمت (فقط وقتی صفحه دیده می‌شود)
 function refreshPriceNow() {
     if (
         priceMode === 'online' &&
@@ -585,7 +561,7 @@ function setPriceMode(mode) {
             fetchOnlinePrice();
         } else {
             updatePriceStatus(
-                'آفلاین؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند',
+                'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند',
                 'error'
             );
         }
@@ -597,7 +573,6 @@ function setPriceMode(mode) {
     }
 
     syncPriceInputs(oldPrice, settings.price);
-
     renderDashboard();
 }
 
@@ -654,7 +629,7 @@ function startPriceUpdates() {
     } else {
         updatePriceStatus(
             settings.price > 0
-                ? 'آفلاین؛ آخرین قیمت‌های ذخیره‌شده'
+                ? 'قیمت بروز نیست'
                 : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
             'error'
         );
@@ -679,11 +654,20 @@ function show(page) {
         );
     });
 
+    // فریز شدن بخش ابتدای صفحه در همه صفحات بجز حساب‌وکتاب طلافروشی
+    document.body.classList.toggle('calc-page-active', page === 'calculator');
+
+    if (page === 'talasanj-calc') {
+        syncTalasanjCalcPrice(false);
+        updateTalasanjCalc();
+    }
+
     const titles = {
         dashboard: 'داشبورد',
         trade: 'ثبت خرید و فروش',
+        'talasanj-calc': 'ماشین‌حساب طلاسنج',
         history: 'تاریخچه معاملات',
-        calculator: 'ماشین‌حساب طلا',
+        calculator: 'حساب‌وکتاب طلافروشی',
         portfolio: 'دارایی من',
         settings: 'تنظیمات'
     };
@@ -705,10 +689,14 @@ document.querySelectorAll('[data-go]').forEach(button => {
    ========================================= */
 
 function priceExtra(key) {
-    return marketData.extra?.prices?.[key] || null;
+    const prices = marketData.extra?.prices;
+    if (!prices) return null;
+    if (key === 'tether' && !prices.tether && prices.usdt) {
+        return prices.usdt;
+    }
+    return prices[key] || null;
 }
 
-// قیمت فعلی هر قلم
 function currentValue(key) {
     if (key === 'gram18') return settings.price;
     if (key === 'usd') return settings.dollar;
@@ -718,9 +706,10 @@ function currentValue(key) {
     return num(priceExtra(key)?.price);
 }
 
-// درصد تغییر نسبت به دیروز؛ اگر موجود نباشد null
+// درصد تغییر نسبت به دیروز با پشتیبانی از prev_close و کلیدهای جایگزین
 function changeFor(key, current) {
-    const raw = priceExtra(key)?.change_pct;
+    const item = priceExtra(key);
+    const raw = item?.change_pct ?? item?.vs_usd_pct;
 
     if (
         raw !== undefined &&
@@ -730,11 +719,17 @@ function changeFor(key, current) {
         return Number(raw);
     }
 
+    const now = num(current ?? item?.price);
+    const prevClose = num(item?.prev_close);
+
+    if (prevClose > 0 && now > 0) {
+        return ((now - prevClose) / prevClose) * 100;
+    }
+
     const prev = num(marketData.daily?.prev?.[key]);
-    const now = num(current);
 
     if (prev > 0 && now > 0) {
-        return (now - prev) / prev * 100;
+        return ((now - prev) / prev) * 100;
     }
 
     return null;
@@ -760,7 +755,6 @@ function fmtPct(value) {
         digits + '٪';
 }
 
-// نشان «امروز ±٪» (در HTML ثابت)
 function setBadge(id, value) {
     const el = $(id);
 
@@ -774,7 +768,6 @@ function setBadge(id, value) {
         '</b>';
 }
 
-// نشان «امروز ±٪» به‌صورت متن HTML (داخل ردیف‌ها)
 function badgeHTML(value) {
     return '<span class="chg-badge inline ' + pctClass(value) + '">' +
         '<em>امروز</em><b>' +
@@ -782,7 +775,6 @@ function badgeHTML(value) {
         '</b></span>';
 }
 
-// رنگ عدد: منفی قرمز، مثبت سبز
 function setTone(id, value) {
     const el = $(id);
 
@@ -834,18 +826,35 @@ function renderDashboard() {
     safeText('gold-high', gold?.day_high > 0 ? money(gold.day_high) : '—');
     safeText('gold-prev', gold?.prev_close > 0 ? money(gold.prev_close) : '—');
 
-    safeText(
-        'hero-price-status',
-        priceMode === 'manual'
+    const isStale = !navigator.onLine || priceMode === 'manual';
+
+    const heroStatusEl = $('hero-price-status');
+    if (heroStatusEl) {
+        heroStatusEl.textContent = priceMode === 'manual'
             ? '● حالت ورود دستی قیمت'
             : !navigator.onLine
-                ? '● آفلاین؛ آخرین قیمت ذخیره‌شده'
+                ? '● قیمت بروز نیست'
                 : priceSource === 'Talasanj'
                     ? '● دریافت خودکار قیمت آنلاین'
-                    : '● در انتظار دریافت قیمت آنلاین'
-    );
+                    : '● در انتظار دریافت قیمت آنلاین';
 
-    // زمان نرخ منبع و (در خط بعد) ساعت آخرین دریافت
+        heroStatusEl.style.color = isStale ? 'var(--red)' : '';
+    }
+
+    // نوار وضعیت بالای صفحه (قرمز شدن در صورت عدم بروزرسانی)
+    const connStatusEl = $('connection-status');
+    const connWrapEl = document.querySelector('.connection-status');
+
+    if (connStatusEl) {
+        connStatusEl.textContent = isStale ? 'قیمت بروز نیست' : 'متصل به اینترنت';
+    }
+    if (connWrapEl) {
+        connWrapEl.classList.toggle('stale-price', isStale);
+        connWrapEl.classList.toggle('offline', !navigator.onLine);
+    }
+
+    // زمان نرخ منبع و ساعت آخرین دریافت (سبز رنگ در صورت بروز بودن)
+    const updatedEl = $('hero-price-updated');
     safeHTML(
         'hero-price-updated',
         priceUpdated
@@ -857,6 +866,11 @@ function renderDashboard() {
                   : '')
             : 'هنوز قیمتی دریافت نشده است'
     );
+
+    if (updatedEl) {
+        const isFresh = Boolean(priceUpdated) && navigator.onLine && priceMode === 'online';
+        updatedEl.classList.toggle('updated-fresh', isFresh);
+    }
 
     // اونس جهانی
     paintRate(
@@ -1217,7 +1231,6 @@ function renderPortfolio() {
    SETTINGS
    ========================================= */
 
-// درصدهای تنظیمات را وسط ویرایش کاربر بازنویسی نمی‌کند
 function setSettingPercent(id, value) {
     const active = document.activeElement;
 
@@ -1339,7 +1352,96 @@ $('trade-form')?.addEventListener('submit', event => {
 });
 
 /* =========================================
-   GOLD CALCULATIONS
+   TALASANJ CALCULATOR PAGE
+   ========================================= */
+
+function syncTalasanjCalcPrice(force = false) {
+    const input = $('ts-gram18-price');
+    if (!input) return;
+
+    const livePrice = getGoldPrice();
+    if (livePrice > 0 && (force || !num(input.value))) {
+        input.value = livePrice;
+    }
+}
+
+function updateTalasanjCalc() {
+    const weightInput = num($('ts-weight')?.value);
+    const purity = num($('ts-purity')?.value || 750);
+    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
+    const wagePct = num($('ts-wage-pct')?.value);
+    const profitPct = num($('ts-profit-pct')?.value);
+    const taxPct = num($('ts-tax-pct')?.value);
+
+    const effectiveGrams18 = tsCalcMode === 'mesghal'
+        ? weightInput * 4.3318
+        : weightInput * (purity / 750);
+
+    const rawAmount = effectiveGrams18 * gram18Price;
+    const wageAmount = (rawAmount * wagePct) / 100;
+    const profitAmount = ((rawAmount + wageAmount) * profitPct) / 100;
+    const taxAmount = ((wageAmount + profitAmount) * taxPct) / 100;
+    const finalAmount = rawAmount + wageAmount + profitAmount + taxAmount;
+
+    safeText('ts-raw-amount', money(rawAmount) + ' تومان');
+    safeText('ts-wage-amount', money(wageAmount) + ' تومان');
+    safeText('ts-profit-amount', money(profitAmount) + ' تومان');
+    safeText('ts-tax-amount', money(taxAmount) + ' تومان');
+    safeText('ts-final-amount', money(finalAmount) + ' تومان');
+}
+
+document.querySelectorAll('.ts-mode-btn[data-ts-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        tsCalcMode = btn.dataset.tsMode;
+
+        document.querySelectorAll('.ts-mode-btn').forEach(b => {
+            b.classList.toggle('active', b === btn);
+        });
+
+        const weightLabel = $('ts-weight-label');
+        const purityLabelEl = $('ts-purity-label');
+
+        if (tsCalcMode === 'mesghal') {
+            if (weightLabel?.firstChild) weightLabel.firstChild.textContent = 'مقدار (مثقال)';
+            if (purityLabelEl) purityLabelEl.style.display = 'none';
+        } else {
+            if (weightLabel?.firstChild) weightLabel.firstChild.textContent = 'وزن طلا (گرم)';
+            if (purityLabelEl) purityLabelEl.style.display = '';
+        }
+
+        updateTalasanjCalc();
+    });
+});
+
+[
+    'ts-weight',
+    'ts-purity',
+    'ts-gram18-price',
+    'ts-wage-pct',
+    'ts-profit-pct',
+    'ts-tax-pct'
+].forEach(id => {
+    $(id)?.addEventListener('input', updateTalasanjCalc);
+});
+
+$('ts-use-live-price')?.addEventListener('click', () => {
+    syncTalasanjCalcPrice(true);
+    updateTalasanjCalc();
+});
+
+$('ts-send-to-trade')?.addEventListener('click', () => {
+    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
+    const weightVal = num($('ts-weight')?.value);
+
+    if (weightVal > 0) safeValue('weight', weightVal);
+    if (gram18Price > 0) safeValue('unit-price', gram18Price);
+
+    updateTradeTotal();
+    show('trade');
+});
+
+/* =========================================
+   GOLD CALCULATIONS (حساب‌وکتاب طلافروشی)
    ========================================= */
 
 function purityPrice(price18, purity) {
@@ -1486,7 +1588,6 @@ function calculateExchange() {
    CALCULATOR DISPLAY
    ========================================= */
 
-// ریز محاسبه: هر مورد در یک خط (عنوان سمت راست، مبلغ سمت چپ)
 function renderCalculationDetails(details) {
     const lines = String(details || '')
         .split('\n')
@@ -1516,7 +1617,6 @@ function renderCalculationDetails(details) {
     );
 }
 
-// خلاصه‌ی ورودی‌های جمع‌شده (وزن، عیار، قیمت، هزینه)
 function purityLabel(id) {
     return $(id)?.selectedOptions?.[0]?.textContent?.trim() || '';
 }
@@ -1573,16 +1673,12 @@ function updateCalculator() {
         exchange: 'مابه‌التفاوت تعویض'
     };
 
-    // عدد بزرگ بالای صفحه (همیشه در دید)
     safeText('calc-sticky-title', titles[type]);
     safeText('calc-sticky-amount', money(result.total) + ' تومان');
 
     renderCalculationDetails(result.details);
-
     updateFoldSummaries();
-
     showPercentAmounts(results);
-
     updateSellerComparison();
 }
 
@@ -1722,11 +1818,8 @@ $('save-price')?.addEventListener('click', () => {
     savePriceData();
     saveAll();
 
-    // درصدهای پیش‌فرض جدید در ماشین‌حساب اعمال می‌شوند
     applyDefaultPercents();
-
     syncPriceInputs(oldPrice, settings.price);
-
     renderDashboard();
 
     notify(
@@ -1757,7 +1850,7 @@ $('clear-trades')?.addEventListener('click', () => {
 });
 
 /* =========================================
-   BACKUP
+   BACKUP & RESTORE
    ========================================= */
 
 $('backup-data')?.addEventListener('click', () => {
@@ -1787,10 +1880,6 @@ $('backup-data')?.addEventListener('click', () => {
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-
-/* =========================================
-   RESTORE BACKUP
-   ========================================= */
 
 $('restore-data')?.addEventListener('change', async event => {
     const file = event.target.files?.[0];
@@ -1839,7 +1928,6 @@ $('restore-data')?.addEventListener('change', async event => {
         saveAll();
 
         applyDefaultPercents();
-
         startPriceUpdates();
 
         notify('اطلاعات با موفقیت بازیابی شد.');
@@ -1857,26 +1945,31 @@ $('restore-data')?.addEventListener('change', async event => {
 
 function updateConnection() {
     const online = navigator.onLine;
+    const isStale = !online || priceMode === 'manual';
 
     safeText(
         'offline-status',
-        online ? 'متصل به اینترنت' : 'حالت آفلاین'
+        online ? 'متصل به اینترنت' : 'قیمت بروز نیست'
     );
 
-    const status = document.querySelector('.connection-status');
+    const statusText = $('connection-status');
+    const statusWrap = document.querySelector('.connection-status');
 
-    if (status) {
-        status.textContent = online
-            ? 'متصل به اینترنت'
-            : 'بدون اینترنت';
+    if (statusText) {
+        statusText.textContent = isStale
+            ? 'قیمت بروز نیست'
+            : 'متصل به اینترنت';
+    }
 
-        status.classList.toggle('offline', !online);
+    if (statusWrap) {
+        statusWrap.classList.toggle('stale-price', isStale);
+        statusWrap.classList.toggle('offline', !online);
     }
 
     if (!online) {
         updatePriceStatus(
             settings.price > 0
-                ? 'بدون اینترنت؛ آخرین قیمت‌های ذخیره‌شده'
+                ? 'قیمت بروز نیست'
                 : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
             'error'
         );
@@ -1891,13 +1984,12 @@ function updateConnection() {
 window.addEventListener('online', updateConnection);
 window.addEventListener('offline', updateConnection);
 
-// برگشت به برنامه (گوشی): دریافت فوری قیمت
 document.addEventListener('visibilitychange', refreshPriceNow);
 window.addEventListener('focus', refreshPriceNow);
 window.addEventListener('pageshow', refreshPriceNow);
 
 /* =========================================
-   PWA SERVICE WORKER
+   PWA SERVICE WORKER & INSTALL BUTTON
    ========================================= */
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -1909,25 +2001,39 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     });
 }
 
+window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+
+    const fab = $('pwa-install-btn');
+    if (fab) fab.style.display = 'inline-flex';
+});
+
+$('pwa-install-btn')?.addEventListener('click', async () => {
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        return;
+    }
+
+    notify('برای نصب برنامه روی صفحه گوشی، از منوی مرورگر گزینه "Add to Home Screen" را بزنید.');
+});
+
 /* =========================================
    PERCENT CONTROLS
-   تنظیمات: اسلایدر ۰ تا ۲۰ + ورود دستی
-   ماشین‌حساب: دکمه‌های − و + + ورود دستی + مبلغ درصد
    ========================================= */
 
-// فیلدهای تنظیمات (اسلایدر)
 const PERCENT_FIELDS = [
     'setting-wage', 'setting-profit', 'setting-tax'
 ];
 
-// فیلدهای ماشین‌حساب (دکمه − و +)
 const CALC_PERCENT_FIELDS = [
     'buy-wage', 'buy-profit', 'buy-tax',
     'sell-deduction',
     'exchange-wage', 'exchange-profit', 'exchange-tax'
 ];
 
-// فیلدهایی که زیرشان مبلغ تومانی درصد نمایش داده می‌شود
 const PERCENT_AMOUNT_MAP = {
     'buy-wage': ['buy', 'wage'],
     'buy-profit': ['buy', 'profit'],
@@ -1938,7 +2044,6 @@ const PERCENT_AMOUNT_MAP = {
     'exchange-tax': ['exchange', 'tax']
 };
 
-// فیلدهای ماشین‌حساب که از درصدهای پیش‌فرض تنظیمات پر می‌شوند
 const PERCENT_DEFAULT_TARGETS = {
     wage: ['buy-wage', 'exchange-wage'],
     profit: ['buy-profit', 'exchange-profit'],
@@ -1983,7 +2088,6 @@ function showPercentAmounts(results) {
     });
 }
 
-// قرار دادن اجرت، سود فروشنده و مالیات پیش‌فرض در ماشین‌حساب
 function applyDefaultPercents() {
     Object.keys(PERCENT_DEFAULT_TARGETS).forEach(key => {
         PERCENT_DEFAULT_TARGETS[key].forEach(id => {
@@ -2003,7 +2107,6 @@ function applyDefaultPercents() {
     updateCalculator();
 }
 
-// تنظیمات: اسلایدر + کادر عدد
 function setupPercentSliders() {
     PERCENT_FIELDS.forEach(id => {
         const input = $(id);
@@ -2017,7 +2120,6 @@ function setupPercentSliders() {
             PERCENT_MANUAL_MAX
         );
 
-        // کادر عدد (همان ورودی اصلی؛ منبع اصلی مقدار)
         input.type = 'number';
         input.min = 0;
         input.max = PERCENT_MANUAL_MAX;
@@ -2025,7 +2127,6 @@ function setupPercentSliders() {
         input.inputMode = 'decimal';
         input.value = startValue;
 
-        // اسلایدر
         const slider = document.createElement('input');
         slider.type = 'range';
         slider.id = id + '-range';
@@ -2035,7 +2136,6 @@ function setupPercentSliders() {
         slider.step = PERCENT_STEP;
         slider.value = clampPercent(startValue, PERCENT_SLIDER_MAX);
 
-        // ساختار نمایش
         const control = document.createElement('div');
         control.className = 'percent-control';
 
@@ -2054,16 +2154,13 @@ function setupPercentSliders() {
         row.append(slider, box);
         control.append(row);
 
-        // کشیدن اسلایدر ← کادر عدد
         slider.addEventListener('input', () => {
             input.value = slider.value;
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
-        // تایپ دستی ← اسلایدر
         input.addEventListener('input', () => syncPercentSlider(id));
 
-        // پایان تایپ: اصلاح مقدار خالی یا خارج از محدوده
         input.addEventListener('change', () => {
             input.value = clampPercent(
                 input.value,
@@ -2077,7 +2174,6 @@ function setupPercentSliders() {
     });
 }
 
-// ماشین‌حساب: دکمه − و + کنار کادر عدد + مبلغ تومانی
 function setupPercentSteppers() {
     CALC_PERCENT_FIELDS.forEach(id => {
         const input = $(id);
@@ -2134,7 +2230,6 @@ function setupPercentSteppers() {
         stepper.append(box, stepRow);
         control.append(stepper);
 
-        // مبلغ تومانی درصد
         if (PERCENT_AMOUNT_MAP[id]) {
             const amount = document.createElement('div');
             amount.id = id + '-amount';
@@ -2156,7 +2251,6 @@ function setupPercentSteppers() {
         minus.addEventListener('click', () => nudge(-PERCENT_BUTTON_STEP));
         plus.addEventListener('click', () => nudge(PERCENT_BUTTON_STEP));
 
-        // پایان تایپ: اصلاح مقدار خالی یا خارج از محدوده
         input.addEventListener('change', () => {
             input.value = clampPercent(
                 input.value,
@@ -2180,22 +2274,19 @@ $('theme-toggle')?.addEventListener('click', () => {
 });
 
 setupPercentSliders();
-
 setupPercentSteppers();
-
-// اجرت، سود فروشنده و مالیات عرف (یا مقدار ذخیره‌شده تنظیمات)
 applyDefaultPercents();
-
 createPriceControls();
 
 render();
 
 updateTradeTotal();
 updateCalculator();
+syncTalasanjCalcPrice(true);
+updateTalasanjCalc();
 updateConnection();
 
 show('dashboard');
 
 syncPriceInputs(0, settings.price);
-
 startPriceUpdates();
