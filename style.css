@@ -1637,3 +1637,191 @@ footer a:hover {
         grid-template-columns: 1fr;
     }
 }
+/* =========================================
+   ADDITIONS & OVERRIDES FOR ARAZ GOLD
+========================================= */
+
+.brand-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.brand-logo {
+    color: #f0cf83 !important;
+    text-shadow: 0 0 14px rgba(216, 173, 85, 0.55);
+}
+
+.brand-title {
+    background: linear-gradient(120deg, #b4801a, #f0cf83, #9a6b12);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* انتقال گزینه اتصال به سمت چپ بالا و شکلک ماه/خورشید زیر آن */
+.side-tools {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 4px 14px;
+    margin-right: auto;
+    text-align: left;
+}
+
+.connection-status {
+    text-align: left;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.connection-status.stale-price {
+    color: var(--red) !important;
+    font-weight: 700;
+}
+
+.theme-toggle {
+    padding: 5px 10px;
+    font-size: 15px;
+    line-height: 1;
+    border-radius: 999px;
+}
+
+/* فریز شدن بخش ابتدای صفحه تا نوار منو در همه صفحات بجز حساب‌وکتاب طلافروشی */
+body:not(.calc-page-active) .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+@media (max-width: 650px) {
+    body:not(.calc-page-active) .sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--sidebar);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    body.calc-page-active .sidebar {
+        position: static;
+    }
+}
+
+/* تمامی نوشته‌های «قیمت‌ها از طلاسنج» با سایز فونت 1 */
+.talasanj-credit,
+a[href*="talasanj.info"] {
+    font-size: 1px !important;
+    line-height: 1.2 !important;
+}
+
+/* سبز شدن زمان نرخ منبع و آخرین دریافت هنگام بروز شدن */
+.hero-price-updated.updated-fresh {
+    color: var(--green) !important;
+    font-weight: 700;
+}
+
+/* دکمه شناور پایین صفحه برای نصب برنامه */
+.pwa-fab {
+    position: fixed;
+    bottom: 18px;
+    left: 18px;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--gold);
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: #17130b;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 8px 22px rgba(154, 107, 18, 0.28);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pwa-fab:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px rgba(154, 107, 18, 0.38);
+}
+
+/* ماشین‌حساب طلاسنج */
+.ts-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.ts-mode-btn {
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.ts-mode-btn.active {
+    border-color: var(--gold);
+    background: var(--accent-bg);
+    color: var(--gold);
+}
+
+.ts-summary-box {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: grid;
+    gap: 8px;
+}
+
+.ts-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+
+.ts-row:last-child {
+    border-bottom: 0;
+}
+
+.ts-total-row {
+    padding-top: 12px;
+    font-size: 15px;
+}
+
+.ts-total-row b {
+    color: var(--gold);
+    font-size: 18px;
+}
+
+.ts-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+@media (max-width: 650px) {
+    .ts-mode-switch,
+    .ts-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .pwa-fab {
+        bottom: 14px;
+        left: 14px;
+        padding: 10px 14px;
+    }
+}
