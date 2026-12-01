@@ -111,7 +111,6 @@ const DEFAULT_PERCENTS = {
     tax: 10
 };
 
-// بار اول: درصدهای عرف جایگزین مقدار صفر می‌شوند
 if (!readStorage(STORAGE.defaultsApplied, false)) {
     Object.keys(DEFAULT_PERCENTS).forEach(key => {
         if (!settings[key]) {
@@ -128,7 +127,6 @@ let priceUpdated = readStorage(STORAGE.priceUpdated, '');
 let priceFetchedAt = readStorage(STORAGE.priceFetched, '');
 let priceSource = readStorage(STORAGE.priceSource, 'manual');
 
-// اطلاعات تکمیلی بازار: سکه، حباب، پیشنهاد امروز، تغییر نسبت به دیروز
 let marketData = readStorage(STORAGE.market, null) || {
     extra: null,
     daily: null
@@ -141,15 +139,12 @@ let priceRequestStartedAt = 0;
 let priceRequestId = 0;
 let priceRetryTimer = null;
 let priceTimer = null;
+let priceJustUpdated = false;
 let deferredInstallPrompt = null;
 let tsCalcMode = 'gram';
 
 /* =========================================
-   THEME (حالت روز / شب — فقط شکلک ماه و خورشید)
-   ========================================= */
-
-/* =========================================
-   THEME (حالت روز / شب — متن اصلی)
+   THEME (حالت روز / شب)
    ========================================= */
 
 let theme = readStorage(STORAGE.theme, 'light') === 'dark'
@@ -379,7 +374,8 @@ async function requestPriceFrom(url) {
 }
 
 function applyPriceData(data) {
-    // پشتیبانی از ساختار ریشه prices.json و همچنین data.extra
+    const prevUpdated = priceUpdated;
+
     const normalizedExtra = data.extra || (
         data.prices || data.forecast || data.market
             ? {
@@ -412,6 +408,11 @@ function applyPriceData(data) {
 
     if (isOlder) {
         savePriceData();
+        priceJustUpdated = Boolean(
+            navigator.onLine &&
+            priceMode === 'online' &&
+            Boolean(priceUpdated)
+        );
         render();
 
         updatePriceStatus(
@@ -446,6 +447,12 @@ function applyPriceData(data) {
     priceUpdated = data.updatedAt || new Date().toISOString();
     priceSource = 'Talasanj';
 
+    priceJustUpdated = Boolean(
+        navigator.onLine &&
+        priceMode === 'online' &&
+        (newPrice !== oldPrice || priceUpdated !== prevUpdated || Boolean(priceUpdated))
+    );
+
     savePriceData();
     syncPriceInputs(oldPrice, newPrice);
     render();
@@ -460,6 +467,7 @@ function applyPriceData(data) {
 
 async function fetchOnlinePrice() {
     if (priceMode !== 'online' || !navigator.onLine) {
+        priceJustUpdated = false;
         return false;
     }
 
@@ -506,6 +514,7 @@ async function fetchOnlinePrice() {
     }
 
     if (!received) {
+        priceJustUpdated = false;
         render();
 
         updatePriceStatus(
@@ -567,12 +576,14 @@ function setPriceMode(mode) {
         if (navigator.onLine) {
             fetchOnlinePrice();
         } else {
+            priceJustUpdated = false;
             updatePriceStatus(
                 'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند',
                 'error'
             );
         }
     } else {
+        priceJustUpdated = false;
         updatePriceStatus(
             'حالت دستی فعال است؛ قیمت را وارد و ذخیره کنید',
             'manual'
@@ -629,11 +640,15 @@ function startPriceUpdates() {
         clearInterval(priceTimer);
     }
 
-    if (priceMode !== 'online') return;
+    if (priceMode !== 'online') {
+        priceJustUpdated = false;
+        return;
+    }
 
     if (navigator.onLine) {
         fetchOnlinePrice();
     } else {
+        priceJustUpdated = false;
         updatePriceStatus(
             settings.price > 0
                 ? 'قیمت بروز نیست'
@@ -661,7 +676,6 @@ function show(page) {
         );
     });
 
-    // فریز شدن بخش ابتدای صفحه در همه صفحات بجز حساب‌وکتاب طلافروشی
     document.body.classList.toggle('calc-page-active', page === 'calculator');
 
     if (page === 'talasanj-calc') {
@@ -692,7 +706,6 @@ document.querySelectorAll('[data-go]').forEach(button => {
 
 /* =========================================
    MARKET HELPERS
-   تغییر نسبت به دیروز، رنگ قرمز و سبز
    ========================================= */
 
 function priceExtra(key) {
@@ -713,7 +726,6 @@ function currentValue(key) {
     return num(priceExtra(key)?.price);
 }
 
-// درصد تغییر نسبت به دیروز با پشتیبانی از prev_close و کلیدهای جایگزین
 function changeFor(key, current) {
     const item = priceExtra(key);
     const raw = item?.change_pct ?? item?.vs_usd_pct;
@@ -816,7 +828,6 @@ function renderDashboard() {
 
     safeText('trade-count', money(trades.length));
 
-    // طلای ۱۸ عیار
     paintRate(
         'gram18',
         'hero-gold-price',
@@ -833,7 +844,13 @@ function renderDashboard() {
     safeText('gold-high', gold?.day_high > 0 ? money(gold.day_high) : '—');
     safeText('gold-prev', gold?.prev_close > 0 ? money(gold.prev_close) : '—');
 
-    const isStale = !navigator.onLine || priceMode === 'manual';
+    const isFresh = Boolean(
+        priceJustUpdated &&
+        navigator.onLine &&
+        priceMode === 'online' &&
+        settings.price > 0
+    );
+    const isStale = !isFresh;
 
     const heroStatusEl = $('hero-price-status');
     if (heroStatusEl) {
@@ -848,19 +865,19 @@ function renderDashboard() {
         heroStatusEl.style.color = isStale ? 'var(--red)' : '';
     }
 
-    // نوار وضعیت بالای صفحه (قرمز شدن در صورت عدم بروزرسانی)
     const connStatusEl = $('connection-status');
     const connWrapEl = document.querySelector('.connection-status');
 
     if (connStatusEl) {
-        connStatusEl.textContent = isStale ? 'قیمت بروز نیست' : 'متصل به اینترنت';
+        connStatusEl.textContent = isFresh
+            ? 'متصل به اینترنت'
+            : 'قیمت بروز نیست';
     }
     if (connWrapEl) {
         connWrapEl.classList.toggle('stale-price', isStale);
         connWrapEl.classList.toggle('offline', !navigator.onLine);
     }
 
-    // زمان نرخ منبع و ساعت آخرین دریافت (سبز رنگ در صورت بروز بودن)
     const updatedEl = $('hero-price-updated');
     safeHTML(
         'hero-price-updated',
@@ -875,11 +892,10 @@ function renderDashboard() {
     );
 
     if (updatedEl) {
-        const isFresh = Boolean(priceUpdated) && navigator.onLine && priceMode === 'online';
         updatedEl.classList.toggle('updated-fresh', isFresh);
+        updatedEl.classList.toggle('updated-stale', isStale);
     }
 
-    // اونس جهانی
     paintRate(
         'ounce',
         'hero-ounce-price',
@@ -888,7 +904,6 @@ function renderDashboard() {
         settings.ounce > 0 ? decimal2(settings.ounce) : 'ثبت نشده'
     );
 
-    // دلار
     paintRate(
         'usd',
         'hero-dollar-price',
@@ -897,7 +912,6 @@ function renderDashboard() {
         settings.dollar > 0 ? money(settings.dollar) : 'ثبت نشده'
     );
 
-    // تتر
     paintRate(
         'tether',
         'hero-tether-price',
@@ -906,7 +920,6 @@ function renderDashboard() {
         settings.tether > 0 ? money(settings.tether) : 'ثبت نشده'
     );
 
-    // مظنه آبشده
     const mazaneh = currentValue('mazaneh');
 
     paintRate(
@@ -917,7 +930,6 @@ function renderDashboard() {
         mazaneh > 0 ? money(mazaneh) : 'ثبت نشده'
     );
 
-    // سکه امامی
     const coin = currentValue('coin_full');
 
     paintRate(
@@ -930,7 +942,6 @@ function renderDashboard() {
 
     safeText('profit', '—');
 
-    // آخرین معاملات
     const rows = [...trades].reverse();
 
     safeHTML(
@@ -1448,7 +1459,7 @@ $('ts-send-to-trade')?.addEventListener('click', () => {
 });
 
 /* =========================================
-   GOLD CALCULATIONS (حساب‌وکتاب طلافروشی)
+   GOLD CALCULATIONS
    ========================================= */
 
 function purityPrice(price18, purity) {
@@ -1952,7 +1963,13 @@ $('restore-data')?.addEventListener('change', async event => {
 
 function updateConnection() {
     const online = navigator.onLine;
-    const isStale = !online || priceMode === 'manual';
+    const isFresh = Boolean(
+        priceJustUpdated &&
+        online &&
+        priceMode === 'online' &&
+        settings.price > 0
+    );
+    const isStale = !isFresh;
 
     safeText(
         'offline-status',
@@ -1963,9 +1980,9 @@ function updateConnection() {
     const statusWrap = document.querySelector('.connection-status');
 
     if (statusText) {
-        statusText.textContent = isStale
-            ? 'قیمت بروز نیست'
-            : 'متصل به اینترنت';
+        statusText.textContent = isFresh
+            ? 'متصل به اینترنت'
+            : 'قیمت بروز نیست';
     }
 
     if (statusWrap) {
@@ -1974,6 +1991,7 @@ function updateConnection() {
     }
 
     if (!online) {
+        priceJustUpdated = false;
         updatePriceStatus(
             settings.price > 0
                 ? 'قیمت بروز نیست'
