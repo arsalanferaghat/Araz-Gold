@@ -1825,3 +1825,37 @@ a[href*="talasanj.info"] {
         padding: 10px 14px;
     }
 }
+/* چیدمان دسکتاپ: منو/داشبورد در سمت راست و محتوا در سمت چپ */
+@media (min-width: 651px) {
+    body {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        border-left: 1px solid var(--line);
+        border-right: 0;
+    }
+}
+
+/* بازگشت وضعیت اتصال و دکمه تم به جایگاه اصلی در کنار هم */
+.side-tools {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 18px;
+    margin-right: 0;
+    text-align: right;
+}
+
+.theme-toggle {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
