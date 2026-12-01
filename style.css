@@ -1637,3 +1637,54 @@ footer a:hover {
         grid-template-columns: 1fr;
     }
 }
+/* لوگوی فارسی طلای آراز */
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 8px 20px;
+}
+
+.brand-logo {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #f8df91, #c18b28);
+    box-shadow: 0 4px 14px rgba(193, 139, 40, 0.25);
+    transform: rotate(-5deg);
+}
+
+.brand-symbol {
+    color: #382609;
+    font-family: Vazirmatn, sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    transform: rotate(5deg);
+}
+
+.brand-name {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.brand-name b {
+    font-family: Vazirmatn, sans-serif;
+    font-size: 23px;
+    font-weight: 900;
+    color: #c99b3b;
+    letter-spacing: -1px;
+    white-space: nowrap;
+}
+
+.brand-name small {
+    font-family: Vazirmatn, sans-serif;
+    font-size: 10px;
+    color: #888;
+    white-space: nowrap;
+}
