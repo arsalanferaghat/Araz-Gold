@@ -871,7 +871,7 @@ function renderDashboard() {
     if (connStatusEl) {
         connStatusEl.textContent = isFresh
             ? 'متصل به اینترنت'
-            : 'قیمت بروز نیست';
+            : 'بدون اینترنت';
     }
     if (connWrapEl) {
         connWrapEl.classList.toggle('stale-price', isStale);
@@ -1963,44 +1963,33 @@ $('restore-data')?.addEventListener('change', async event => {
 
 function updateConnection() {
     const online = navigator.onLine;
-    const isFresh = Boolean(
-        priceJustUpdated &&
-        online &&
-        priceMode === 'online' &&
-        settings.price > 0
-    );
-    const isStale = !isFresh;
 
     safeText(
         'offline-status',
-        online ? 'متصل به اینترنت' : 'قیمت بروز نیست'
+        online ? 'متصل به اینترنت' : 'بدون اینترنت'
     );
 
-    const statusText = $('connection-status');
-    const statusWrap = document.querySelector('.connection-status');
+    const status = document.querySelector('.connection-status');
 
-    if (statusText) {
-        statusText.textContent = isFresh
+    if (status) {
+        status.textContent = online
             ? 'متصل به اینترنت'
-            : 'قیمت بروز نیست';
-    }
+            : 'بدون اینترنت';
 
-    if (statusWrap) {
-        statusWrap.classList.toggle('stale-price', isStale);
-        statusWrap.classList.toggle('offline', !online);
+        status.classList.toggle('offline', !online);
     }
 
     if (!online) {
-        priceJustUpdated = false;
         updatePriceStatus(
             settings.price > 0
-                ? 'قیمت بروز نیست'
+                ? 'بدون اینترنت؛ آخرین قیمت‌های ذخیره‌شده'
                 : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
             'error'
         );
 
         renderDashboard();
 
+       
     } else if (priceMode === 'online') {
         fetchOnlinePrice();
     }
