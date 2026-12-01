@@ -1859,3 +1859,27 @@ a[href*="talasanj.info"] {
     line-height: 1.4;
     white-space: nowrap;
 }
+.brand-conn-status {
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.connection-status.stale-price {
+    color: var(--red) !important;
+    font-weight: 700;
+}
+
+/* زمان نرخ منبع: فقط وقتی بروز شد سبز، در غیر این صورت قرمز */
+.hero-price-updated {
+    color: var(--red) !important;
+    font-size: 11px;
+    margin-top: 10px;
+    line-height: 1.9;
+    font-weight: 600;
+}
+
+.hero-price-updated.updated-fresh {
+    color: var(--green) !important;
+    font-weight: 700;
+}
