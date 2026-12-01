@@ -4,19 +4,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#101112">
 
   <title>Araz Gold | سامانه هوشمند معاملات طلا</title>
 
   <meta name="description" content="Araz Gold - مدیریت خرید، فروش، تعویض و محاسبات طلا">
 
   <link rel="manifest" href="manifest.json">
-  <script>
+ <script>
+    /* پیش‌فرض حالت شب است مگر اینکه کاربر صراحتاً حالت روز را انتخاب کرده باشد */
     try {
       var t = JSON.parse(localStorage.getItem('ag_theme'));
-      document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
     } catch (e) {
-      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
   </script>
   <link rel="stylesheet" href="style.css">
