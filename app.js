@@ -1128,7 +1128,7 @@ function renderSuggestion() {
         'today-suggestion',
         `
             <div class="suggest-main ${tone}">
-                <small>نظر مدل طلاسنج</small>
+                <small>نظر مدل طلای آراز</small>
                 <strong class="val ${tone}">
                     ${escapeHtml(forecast.call_fa || '—')}
                 </strong>
