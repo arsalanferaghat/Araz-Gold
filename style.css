@@ -1,28 +1,131 @@
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
 
 /* =====================================
-   ARAZ GOLD - MAIN THEME
+   ARAZ GOLD - THEMES
+   پیش‌فرض: روز (پس‌زمینه سفید)
+   حالت شب: html[data-theme="dark"]
 ===================================== */
 
 :root {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --sidebar: #faf7ef;
+    --panel: #ffffff;
+    --panel2: #f7f3e8;
+    --line: #e6dfcf;
+
+    --gold: #9a6b12;
+    --gold-light: #b4801a;
+    --val: #8a5a00;
+
+    --text: #1d1a14;
+    --text2: #3b3526;
+    --muted: #6f6650;
+    --faint: #8d836a;
+    --title: #7a5a1a;
+
+    --green: #1b8a5a;
+    --red: #c0392b;
+
+    --accent-bg: #f3ead0;
+    --hero-bg: linear-gradient(110deg, #fff7e0, #fdfaf0 70%);
+    --hero-border: #e3cf9a;
+    --soft-bg: #fbf4de;
+    --soft-border: #e3cf9a;
+    --rate-bg: #fbf6e6;
+    --rate-border: #f0e4bd;
+
+    --input-bg: #f7f3e8;
+    --input-border: #ddd4bd;
+    --input-text: #1d1a14;
+    --placeholder: #9b917a;
+    --gold-border: #d6c9a3;
+
+    --btn-bg: #9a6b12;
+    --btn-text: #ffffff;
+    --btn-hover: #b4801a;
+
+    --hover: #f3efe2;
+    --badge-bg: #f7f3e8;
+    --badge-border: #e6dfcf;
+    --up-bg: #e8f6ee;
+    --up-border: #bfe0cd;
+    --down-bg: #fbe9e6;
+    --down-border: #f1c4be;
+    --warn-bg: #fff4de;
+    --warn-text: #7a5a1a;
+    --ok-bg: #edf7f1;
+    --ok-border: #bfe0cd;
+    --ok-text: #1b6b45;
+    --danger-bg: #fbe9e6;
+    --danger-border: #e3a7a0;
+
+    --scroll-track: #f3efe2;
+    --scroll-thumb: #cfc6ad;
+    --shadow: 0 1px 3px rgba(60, 50, 20, .08);
+
+    --radius: 14px;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
     --bg: #101112;
     --sidebar: #151718;
     --panel: #191b1d;
     --panel2: #202326;
-    --panel3: #282b2e;
-
     --line: #303438;
+
     --gold: #d8ad55;
     --gold-light: #f0cf83;
+    --val: #f0cf83;
 
     --text: #f3f0e8;
+    --text2: #dddddd;
     --muted: #a5a6a4;
+    --faint: #888888;
+    --title: #d9c9a5;
 
     --green: #63c59a;
     --red: #e17b75;
-    --blue: #72aee6;
 
-    --radius: 14px;
+    --accent-bg: #30291d;
+    --hero-bg: linear-gradient(110deg, #292316, #1b1c1c 70%);
+    --hero-border: #54442a;
+    --soft-bg: #282318;
+    --soft-border: #54442a;
+    --rate-bg: rgba(216, 173, 85, 0.07);
+    --rate-border: rgba(216, 173, 85, 0.3);
+
+    --input-bg: #101213;
+    --input-border: #3a3e41;
+    --input-text: #ffffff;
+    --placeholder: #777777;
+    --gold-border: #55452b;
+
+    --btn-bg: #d8ad55;
+    --btn-text: #17130b;
+    --btn-hover: #f0cf83;
+
+    --hover: #24272a;
+    --badge-bg: #1d2023;
+    --badge-border: #3a3e41;
+    --up-bg: #15231d;
+    --up-border: #29483b;
+    --down-bg: #251615;
+    --down-border: #5a2e2b;
+    --warn-bg: #30251b;
+    --warn-text: #e4c98f;
+    --ok-bg: #17221e;
+    --ok-border: #29483b;
+    --ok-text: #63c59a;
+    --danger-bg: #472725;
+    --danger-border: #854b48;
+
+    --scroll-track: #17191a;
+    --scroll-thumb: #454545;
+    --shadow: none;
 }
 
 * {
@@ -76,7 +179,7 @@ button {
     display: flex;
     gap: 12px;
     align-items: center;
-    padding: 0 12px 35px;
+    padding: 0 12px 20px;
 }
 
 .brand b {
@@ -95,6 +198,39 @@ button {
     font-size: 30px;
 }
 
+.side-tools {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 18px;
+}
+
+.connection-status {
+    color: var(--green);
+    font-size: 11px;
+}
+
+.connection-status.offline {
+    color: var(--red);
+}
+
+.theme-toggle {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.theme-toggle:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
 .sidebar nav {
     display: grid;
     gap: 8px;
@@ -103,7 +239,7 @@ button {
 .nav {
     border: 0;
     background: transparent;
-    color: #c4c4c0;
+    color: var(--muted);
     text-align: right;
     padding: 13px 15px;
     border-radius: 10px;
@@ -117,7 +253,7 @@ button {
 
 .nav.active,
 .nav:hover {
-    background: #30291d;
+    background: var(--accent-bg);
     color: var(--gold);
 }
 
@@ -125,7 +261,7 @@ button {
     margin-top: auto;
     border-top: 1px solid var(--line);
     padding: 18px 10px 0;
-    color: #ddd;
+    color: var(--text2);
     font-size: 12px;
     line-height: 2;
 }
@@ -148,42 +284,15 @@ main {
     direction: rtl;
 }
 
-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 25px;
-    gap: 15px;
-}
-
 h1 {
     font-size: 25px;
     margin: 0;
 }
 
-header p,
 .muted {
     color: var(--muted);
     font-size: 13px;
     margin: 5px 0 0;
-}
-
-.user-chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: #ddd;
-    font-size: 13px;
-}
-
-.avatar {
-    background: #40351f;
-    color: var(--gold);
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
 }
 
 /* =====================================
@@ -211,12 +320,6 @@ header p,
     }
 }
 
-.eyebrow {
-    color: var(--gold);
-    font-size: 11px;
-    letter-spacing: 2px;
-}
-
 /* =====================================
    DASHBOARD: HEADER AND PRICES
 ===================================== */
@@ -236,14 +339,14 @@ header p,
 
 .hero-price-title {
     display: block;
-    color: #d9c9a5;
+    color: var(--title);
     font-size: 16px;
     font-weight: 800;
     margin-bottom: 6px;
 }
 
 .hero-price-info {
-    color: #c0b9aa;
+    color: var(--muted);
     font-size: 13px;
     margin-top: 4px;
 }
@@ -254,7 +357,7 @@ header p,
 }
 
 .hero-price-updated {
-    color: #99958b;
+    color: var(--faint);
     font-size: 11px;
     margin-top: 10px;
     line-height: 1.9;
@@ -265,7 +368,7 @@ header p,
     color: var(--gold);
     font-size: 11px;
     text-decoration: none;
-    opacity: .85;
+    opacity: .9;
 }
 
 .price-source:hover {
@@ -276,7 +379,7 @@ header p,
 /* رنگ عدد: مثبت سبز، منفی قرمز */
 
 .val {
-    color: var(--gold-light);
+    color: var(--val);
 }
 
 .val.up {
@@ -298,8 +401,8 @@ header p,
     gap: 6px;
     padding: 4px 10px;
     border-radius: 999px;
-    border: 1px solid #3a3e41;
-    background: #1d2023;
+    border: 1px solid var(--badge-border);
+    background: var(--badge-bg);
     color: var(--muted);
     font-size: 12px;
     direction: rtl;
@@ -318,14 +421,14 @@ header p,
 
 .chg-badge.up {
     color: var(--green);
-    border-color: #29483b;
-    background: #15231d;
+    border-color: var(--up-border);
+    background: var(--up-bg);
 }
 
 .chg-badge.down {
     color: var(--red);
-    border-color: #5a2e2b;
-    background: #251615;
+    border-color: var(--down-border);
+    background: var(--down-bg);
 }
 
 .chg-badge.inline {
@@ -337,8 +440,8 @@ header p,
 
 .gold-hero {
     position: relative;
-    background: linear-gradient(110deg, #292316, #1b1c1c 70%);
-    border: 1px solid #54442a;
+    background: var(--hero-bg);
+    border: 1px solid var(--hero-border);
     border-radius: 18px;
     padding: 40px 16px 20px;
     text-align: center;
@@ -365,8 +468,8 @@ header p,
 }
 
 .hero-range div {
-    background: rgba(216, 173, 85, 0.07);
-    border: 1px solid rgba(216, 173, 85, 0.22);
+    background: var(--rate-bg);
+    border: 1px solid var(--rate-border);
     border-radius: 12px;
     padding: 10px 6px;
     min-width: 0;
@@ -398,8 +501,8 @@ header p,
 
 .rate-card {
     position: relative;
-    background: rgba(216, 173, 85, 0.07);
-    border: 1px solid rgba(216, 173, 85, 0.3);
+    background: var(--rate-bg);
+    border: 1px solid var(--rate-border);
     border-radius: 16px;
     padding: 44px 10px 16px;
     text-align: center;
@@ -418,7 +521,7 @@ header p,
 }
 
 /* =====================================
-   DASHBOARD: COINS, RATES, SUGGESTION
+   DASHBOARD: SUGGESTION, COINS, RATES
 ===================================== */
 
 .extras {
@@ -446,7 +549,7 @@ header p,
 
 .coin-card small {
     display: block;
-    color: #d9c9a5;
+    color: var(--title);
     font-size: 14px;
     font-weight: 700;
 }
@@ -477,7 +580,7 @@ header p,
 }
 
 .coin-meta b {
-    color: var(--gold-light);
+    color: var(--val);
     font-variant-numeric: tabular-nums;
 }
 
@@ -531,7 +634,7 @@ header p,
 }
 
 .suggest-main span {
-    color: #ddd;
+    color: var(--text2);
     font-size: 13px;
 }
 
@@ -555,7 +658,6 @@ header p,
 
 .stats {
     grid-template-columns: repeat(4, 1fr);
-    margin-bottom: 16px;
 }
 
 .stat,
@@ -563,6 +665,7 @@ header p,
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: var(--radius);
+    box-shadow: var(--shadow);
     padding: 20px;
     min-width: 0;
 }
@@ -582,7 +685,7 @@ header p,
 }
 
 .stat small {
-    color: #888;
+    color: var(--faint);
     font-size: 11px;
 }
 
@@ -604,6 +707,18 @@ header p,
     border: 0;
     color: var(--gold);
     font: inherit;
+}
+
+.recent-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.trade-extra {
+    display: grid;
+    gap: 15px;
+    max-width: 950px;
+    margin-top: 16px;
 }
 
 /* =====================================
@@ -628,7 +743,7 @@ header p,
 label {
     display: grid;
     gap: 7px;
-    color: #ccc;
+    color: var(--muted);
     font-size: 12px;
     min-width: 0;
 }
@@ -637,11 +752,11 @@ input,
 select,
 textarea {
     width: 100%;
-    background: #101213;
-    border: 1px solid #3a3e41;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
     border-radius: 8px;
     padding: 12px;
-    color: #fff;
+    color: var(--input-text);
     font: inherit;
     font-size: 13px;
     outline: none;
@@ -652,12 +767,12 @@ input:focus,
 select:focus,
 textarea:focus {
     border-color: var(--gold);
-    box-shadow: 0 0 0 2px #d8ad5518;
+    box-shadow: 0 0 0 2px rgba(154, 107, 18, .16);
 }
 
 input::placeholder,
 textarea::placeholder {
-    color: #777;
+    color: var(--placeholder);
 }
 
 select {
@@ -665,8 +780,8 @@ select {
 }
 
 select option {
-    background: #191b1d;
-    color: white;
+    background: var(--panel);
+    color: var(--text);
 }
 
 textarea {
@@ -685,15 +800,15 @@ textarea {
 .primary {
     border: 0;
     border-radius: 9px;
-    background: var(--gold);
-    color: #17130b;
+    background: var(--btn-bg);
+    color: var(--btn-text);
     padding: 13px 20px;
     font: 700 13px Vazirmatn, Tahoma;
     transition: .2s;
 }
 
 .primary:hover {
-    background: var(--gold-light);
+    background: var(--btn-hover);
     transform: translateY(-1px);
 }
 
@@ -704,20 +819,29 @@ textarea {
 .secondary {
     border: 1px solid var(--gold);
     border-radius: 9px;
-    background: #282318;
+    background: var(--soft-bg);
     color: var(--gold);
     padding: 12px 18px;
     font: 600 13px Vazirmatn, Tahoma;
 }
 
 .secondary:hover {
-    background: #3b301e;
+    background: var(--accent-bg);
+}
+
+.mode-btn {
+    border: 1px solid var(--gold);
+    background: var(--soft-bg);
+    color: var(--gold);
+    border-radius: 9px;
+    padding: 9px 13px;
+    font-family: inherit;
 }
 
 .danger-outline {
-    border: 1px solid #854b48;
+    border: 1px solid var(--danger-border);
     background: transparent;
-    color: #e99b96;
+    color: var(--red);
     padding: 8px 12px;
     border-radius: 8px;
     font: inherit;
@@ -725,7 +849,7 @@ textarea {
 }
 
 .danger-outline:hover {
-    background: #472725;
+    background: var(--danger-bg);
 }
 
 /* =====================================
@@ -737,11 +861,11 @@ textarea {
     justify-content: space-between;
     align-items: center;
     padding: 16px;
-    background: #282318;
-    border: 1px solid #54442a;
+    background: var(--soft-bg);
+    border: 1px solid var(--soft-border);
     border-radius: 9px;
     margin-top: 18px;
-    color: #ddd;
+    color: var(--text2);
     gap: 12px;
 }
 
@@ -777,15 +901,15 @@ td {
 th {
     color: var(--gold);
     font-weight: 600;
-    background: #202326;
+    background: var(--panel2);
 }
 
 td {
-    color: #ddd;
+    color: var(--text2);
 }
 
 tbody tr:hover {
-    background: #24272a;
+    background: var(--hover);
 }
 
 .buy {
@@ -820,7 +944,7 @@ tbody tr:hover {
 .calc-tab {
     background: var(--panel2);
     border: 1px solid var(--line);
-    color: #ccc;
+    color: var(--muted);
     border-radius: 9px;
     padding: 11px 20px;
     font: inherit;
@@ -834,7 +958,7 @@ tbody tr:hover {
 }
 
 .calc-tab.active {
-    background: #3b301e;
+    background: var(--accent-bg);
     border-color: var(--gold);
     color: var(--gold);
 }
@@ -849,55 +973,8 @@ tbody tr:hover {
 }
 
 /* =====================================
-   CALCULATOR: LIGHT THEME (WHITE)
-   عدد بزرگ + دکمه‌های − و + برای درصدها
+   CALCULATOR: BIG NUMBER LAYOUT
 ===================================== */
-
-.calc-light {
-    background: #ffffff;
-    color: #1d1a14;
-    border-color: #e6dfcf;
-    --cl-line: #e8e1cf;
-    --cl-muted: #6f6650;
-    --cl-gold: #9a6b12;
-    --cl-soft: #f7f3e8;
-}
-
-.calc-light h2,
-.calc-light h3,
-.calc-light h4 {
-    color: #1d1a14;
-}
-
-.calc-light .muted {
-    color: var(--cl-muted);
-}
-
-.calc-light label {
-    color: var(--cl-muted);
-}
-
-.calc-light input,
-.calc-light select {
-    background: var(--cl-soft);
-    border-color: #ddd4bd;
-    color: #1d1a14;
-}
-
-.calc-light input:focus,
-.calc-light select:focus {
-    border-color: var(--cl-gold);
-    box-shadow: 0 0 0 2px rgba(154, 107, 18, .16);
-}
-
-.calc-light input::placeholder {
-    color: #9b917a;
-}
-
-.calc-light select option {
-    background: #ffffff;
-    color: #1d1a14;
-}
 
 .calc-light .form-grid {
     margin-top: 14px;
@@ -911,8 +988,8 @@ tbody tr:hover {
     z-index: 30;
     margin: 14px -4px 0;
     padding: 8px 4px 10px;
-    background: #ffffff;
-    border-bottom: 1px solid var(--cl-line);
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
     box-shadow: 0 6px 14px rgba(0, 0, 0, .06);
 }
 
@@ -921,7 +998,7 @@ tbody tr:hover {
     gap: 0;
     margin: 0 0 8px;
     padding: 4px;
-    background: var(--cl-soft);
+    background: var(--panel2);
     border: 0;
     border-radius: 12px;
 }
@@ -932,17 +1009,17 @@ tbody tr:hover {
     border: 0;
     border-radius: 9px;
     background: transparent;
-    color: var(--cl-muted);
+    color: var(--muted);
     font-weight: 600;
 }
 
 .calc-light .calc-tab:hover {
-    color: var(--cl-gold);
+    color: var(--gold);
 }
 
 .calc-light .calc-tab.active {
-    background: var(--cl-gold);
-    color: #ffffff;
+    background: var(--btn-bg);
+    color: var(--btn-text);
 }
 
 .calc-big {
@@ -951,17 +1028,82 @@ tbody tr:hover {
 
 .calc-big small {
     display: block;
-    color: var(--cl-muted);
+    color: var(--muted);
     font-size: 12px;
 }
 
 .calc-big b {
     display: block;
-    color: var(--cl-gold);
+    color: var(--gold);
     font-size: clamp(30px, 8vw, 44px);
     font-weight: 800;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
+}
+
+/* ورودی‌های قابل جمع‌شدن: وزن، عیار، قیمت، هزینه */
+
+.calc-fold {
+    margin-top: 14px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.calc-fold summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.calc-fold summary::-webkit-details-marker {
+    display: none;
+}
+
+.calc-fold summary::after {
+    content: '▾';
+    margin-right: auto;
+    color: var(--gold);
+    font-size: 15px;
+    transition: transform .2s;
+}
+
+.calc-fold[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.fold-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.fold-title {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fold-summary {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.calc-fold .form-grid {
+    margin: 0;
+    padding: 4px 14px 14px;
+}
+
+.calc-fold input,
+.calc-fold select {
+    background: var(--panel);
 }
 
 /* کاشی‌های درصد با دکمه − و + */
@@ -978,15 +1120,15 @@ tbody tr:hover {
     gap: 8px;
     align-content: start;
     padding: 12px 8px;
-    background: var(--cl-soft);
-    border: 1px solid var(--cl-line);
+    background: var(--panel2);
+    border: 1px solid var(--line);
     border-radius: 14px;
     text-align: center;
     min-width: 0;
 }
 
 .tile-title {
-    color: var(--cl-muted);
+    color: var(--muted);
     font-size: 12px;
 }
 
@@ -1002,55 +1144,54 @@ tbody tr:hover {
     margin-top: 0;
 }
 
+/* درصد در یک ردیف، دکمه‌های − و + زیرش (بدون روی هم افتادن) */
+
 .stepper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.step-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 14px;
 }
 
 .step {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
     flex-shrink: 0;
     padding: 0;
     border-radius: 50%;
-    border: 1px solid #d6c9a3;
-    background: #ffffff;
-    color: var(--cl-gold);
-    font-size: 20px;
+    border: 1px solid var(--gold-border);
+    background: var(--panel);
+    color: var(--gold);
+    font-size: 22px;
     line-height: 1;
 }
 
 .step:active {
-    background: var(--cl-soft);
+    background: var(--accent-bg);
 }
 
-.calc-light .percent-number {
-    background: #ffffff;
-    border: 1px solid #d6c9a3;
-    padding: 0 6px;
-    gap: 2px;
+.tile .percent-number {
+    width: 100%;
+    max-width: 96px;
+    justify-content: center;
 }
 
-.calc-light .percent-number input {
+.tile .percent-number input {
     width: 44px;
-    padding: 7px 0;
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    color: #1d1a14;
 }
 
-.calc-light .percent-number span {
-    color: var(--cl-muted);
-}
-
-.calc-light .percent-amount {
+.tile .percent-amount {
     padding: 6px 4px;
-    color: #1b6b45;
-    background: #edf7f1;
-    border: 1px solid #bfe0cd;
+    color: var(--ok-text);
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-border);
     text-align: center;
     font-size: 11px;
 }
@@ -1060,19 +1201,19 @@ tbody tr:hover {
 .calc-details-box {
     margin-top: 16px;
     padding: 6px 14px 8px;
-    background: var(--cl-soft);
-    border: 1px solid var(--cl-line);
+    background: var(--panel2);
+    border: 1px solid var(--line);
     border-radius: 14px;
 }
 
 .calc-details-box h4 {
     margin: 8px 0 4px;
     font-size: 13px;
-    color: var(--cl-gold);
+    color: var(--gold);
 }
 
 .calculator-details {
-    color: #1d1a14;
+    color: var(--text);
     font-size: 13px;
     line-height: 1.9;
 }
@@ -1083,7 +1224,7 @@ tbody tr:hover {
     align-items: center;
     gap: 12px;
     padding: 10px 0;
-    border-bottom: 1px solid var(--cl-line, #3a3326);
+    border-bottom: 1px solid var(--line);
 }
 
 .detail-row:last-child {
@@ -1091,17 +1232,17 @@ tbody tr:hover {
 }
 
 .detail-row span {
-    color: var(--cl-muted, #c0b9aa);
+    color: var(--muted);
 }
 
 .detail-row b {
-    color: #1d1a14;
+    color: var(--text);
     font-size: 14px;
     font-weight: 700;
 }
 
 .detail-note {
-    color: var(--cl-muted, #a5a6a4);
+    color: var(--muted);
 }
 
 .calc-light .primary {
@@ -1120,8 +1261,8 @@ tbody tr:hover {
     gap: 8px;
     margin: 16px -4px 0;
     padding: 12px 14px;
-    background: #ffffff;
-    border-top: 2px solid var(--cl-gold);
+    background: var(--bg);
+    border-top: 2px solid var(--gold);
     border-radius: 14px 14px 0 0;
     box-shadow: 0 -8px 20px rgba(0, 0, 0, .12);
 }
@@ -1131,26 +1272,26 @@ tbody tr:hover {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    color: var(--cl-muted);
+    color: var(--muted);
 }
 
 .seller-diff b {
     font-size: 18px;
-    color: #1d1a14;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
 }
 
 .seller-diff.bad b {
-    color: #c0392b;
+    color: var(--red);
 }
 
 .seller-diff.good b {
-    color: #1b8a5a;
+    color: var(--green);
 }
 
 .calc-bottom p {
     margin: 0;
-    color: var(--cl-muted);
+    color: var(--muted);
     font-size: 12px;
 }
 
@@ -1158,47 +1299,15 @@ tbody tr:hover {
    STATUS
 ===================================== */
 
-.connection-status {
-    color: var(--green);
-    font-size: 11px;
-}
-
-.connection-status.offline {
-    color: var(--red);
-}
-
 .warning {
     margin-top: 20px;
     padding: 13px;
-    background: #30251b;
+    background: var(--warn-bg);
     border-right: 3px solid var(--gold);
-    color: #e4c98f;
+    color: var(--warn-text);
     font-size: 12px;
     line-height: 2;
     border-radius: 6px;
-}
-
-/* =====================================
-   SETTINGS
-===================================== */
-
-.settings-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-}
-
-.settings-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 20px;
-}
-
-.settings-card h3 {
-    color: var(--gold);
-    margin: 0 0 15px;
-    font-size: 15px;
 }
 
 /* =====================================
@@ -1232,14 +1341,14 @@ tbody tr:hover {
     gap: 4px;
     flex-shrink: 0;
     padding: 0 10px;
-    background: #101213;
-    border: 1px solid #55452b;
+    background: var(--input-bg);
+    border: 1px solid var(--gold-border);
     border-radius: 8px;
 }
 
 .percent-number:focus-within {
     border-color: var(--gold);
-    box-shadow: 0 0 0 2px #d8ad5518;
+    box-shadow: 0 0 0 2px rgba(154, 107, 18, .16);
 }
 
 .percent-number input {
@@ -1251,7 +1360,7 @@ tbody tr:hover {
     text-align: center;
     direction: ltr;
     font-weight: 700;
-    color: var(--gold-light);
+    color: var(--val);
     -moz-appearance: textfield;
 }
 
@@ -1273,9 +1382,9 @@ tbody tr:hover {
 .percent-amount {
     padding: 7px 10px;
     font-size: 12px;
-    color: var(--green);
-    background: #17221e;
-    border: 1px solid #29483b;
+    color: var(--ok-text);
+    background: var(--ok-bg);
+    border: 1px solid var(--ok-border);
     border-radius: 7px;
     overflow-wrap: anywhere;
 }
@@ -1286,7 +1395,7 @@ tbody tr:hover {
 
 footer {
     text-align: center;
-    color: #686b6c;
+    color: var(--faint);
     font-size: 10px;
     padding: 30px 0 10px;
 }
@@ -1310,11 +1419,11 @@ footer a:hover {
 }
 
 ::-webkit-scrollbar-track {
-    background: #17191a;
+    background: var(--scroll-track);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #454545;
+    background: var(--scroll-thumb);
     border-radius: 10px;
 }
 
@@ -1362,7 +1471,11 @@ footer a:hover {
     }
 
     .brand {
-        padding: 4px 8px 12px;
+        padding: 4px 8px 10px;
+    }
+
+    .side-tools {
+        padding: 0 8px 10px;
     }
 
     .sidebar nav {
@@ -1484,21 +1597,12 @@ footer a:hover {
     }
 
     .step {
-        width: 28px;
-        height: 28px;
-        font-size: 18px;
-    }
-
-    .calc-light .percent-number input {
-        width: 38px;
+        width: 36px;
+        height: 36px;
     }
 
     .detail-row b {
         font-size: 13px;
-    }
-
-    .settings-grid {
-        grid-template-columns: 1fr;
     }
 
     .table-wrap {
