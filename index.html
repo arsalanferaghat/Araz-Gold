@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="./manifest.json">
   <script>
     try {
       var t = JSON.parse(localStorage.getItem('ag_theme'));
@@ -22,7 +22,7 @@
       document.documentElement.setAttribute('data-theme', 'dark');
     }
   </script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
@@ -31,26 +31,30 @@
 
     <!-- لوگو و نام برنامه -->
     <div class="brand">
-        <span class="gold" aria-hidden="true">❖</span>
-        <div class="brand-text">
-            <b class="brand-title">Araz Gold</b>
+        <span class="gold">❖</span>
+        <div>
+          <b class="brand-title">Araz Gold</b>
             <small>سامانه هوشمند معاملات طلا</small>
         </div>
     </div>
 
-    <!-- وضعیت اتصال و تغییر حالت نمایش -->
-    <div class="connection-row">
-        <div class="connection-status">
-            <span id="connection-indicator"></span>
-            <span id="connection-status">در حال بررسی اتصال...</span>
-        </div>
 
-        <button type="button" id="theme-toggle" class="theme-toggle"
-                aria-label="تغییر حالت نمایش">
-            <span class="theme-icon">☾</span>
-            <span class="theme-label">حالت شب</span>
-        </button>
+
+    <!-- وضعیت اتصال -->
+<div class="connection-row">
+
+    <div class="connection-status">
+        <span id="connection-indicator"></span>
+        <span id="connection-status">در حال بررسی اتصال...</span>
     </div>
+
+    <button type="button" id="theme-toggle" class="theme-toggle"
+            aria-label="تغییر حالت نمایش">
+        <span class="theme-icon">☾</span>
+        <span class="theme-label">حالت شب</span>
+    </button>
+
+</div>
 
     <nav>
 
@@ -974,7 +978,7 @@
     <b>نصب برنامه</b>
   </button>
 
-  <script src="app.js?v=11"></script>
+  <script src="./app.js?v=11"></script>
 
 </body>
 </html>
