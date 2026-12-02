@@ -33,7 +33,7 @@
     <div class="brand">
         <span class="gold">❖</span>
         <div>
-            <b>Araz Gold</b>
+          <b class="brand-title">Araz Gold</b>
             <small>سامانه هوشمند معاملات طلا</small>
         </div>
     </div>
@@ -46,18 +46,20 @@
     </button>
 
     <!-- وضعیت اتصال -->
+<div class="connection-row">
+
     <div class="connection-status">
         <span id="connection-indicator"></span>
         <span id="connection-status">در حال بررسی اتصال...</span>
     </div>
-      </div>
 
-      <div class="side-tools">
-        <button id="theme-toggle" class="theme-toggle" type="button"
-                aria-pressed="true">
-          ☀ حالت روز
-        </button>
-      </div>
+    <button type="button" id="theme-toggle" class="theme-toggle"
+            aria-label="تغییر حالت نمایش">
+        <span class="theme-icon">☾</span>
+        <span class="theme-label">حالت شب</span>
+    </button>
+
+</div>
     </div>
 
     <nav>
