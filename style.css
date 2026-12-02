@@ -2,73 +2,11 @@
 
 /* =====================================
    ARAZ GOLD - THEMES
-   پیش‌فرض: روز (پس‌زمینه سفید)
-   حالت شب: html[data-theme="dark"]
+   پیش‌فرض: شب (دارک)
+   حالت روز: html[data-theme="light"]
 ===================================== */
 
 :root {
-    color-scheme: light;
-
-    --bg: #ffffff;
-    --sidebar: #faf7ef;
-    --panel: #ffffff;
-    --panel2: #f7f3e8;
-    --line: #e6dfcf;
-
-    --gold: #9a6b12;
-    --gold-light: #b4801a;
-    --val: #8a5a00;
-
-    --text: #1d1a14;
-    --text2: #3b3526;
-    --muted: #6f6650;
-    --faint: #8d836a;
-    --title: #7a5a1a;
-
-    --green: #1b8a5a;
-    --red: #c0392b;
-
-    --accent-bg: #f3ead0;
-    --hero-bg: linear-gradient(110deg, #fff7e0, #fdfaf0 70%);
-    --hero-border: #e3cf9a;
-    --soft-bg: #fbf4de;
-    --soft-border: #e3cf9a;
-    --rate-bg: #fbf6e6;
-    --rate-border: #f0e4bd;
-
-    --input-bg: #f7f3e8;
-    --input-border: #ddd4bd;
-    --input-text: #1d1a14;
-    --placeholder: #9b917a;
-    --gold-border: #d6c9a3;
-
-    --btn-bg: #9a6b12;
-    --btn-text: #ffffff;
-    --btn-hover: #b4801a;
-
-    --hover: #f3efe2;
-    --badge-bg: #f7f3e8;
-    --badge-border: #e6dfcf;
-    --up-bg: #e8f6ee;
-    --up-border: #bfe0cd;
-    --down-bg: #fbe9e6;
-    --down-border: #f1c4be;
-    --warn-bg: #fff4de;
-    --warn-text: #7a5a1a;
-    --ok-bg: #edf7f1;
-    --ok-border: #bfe0cd;
-    --ok-text: #1b6b45;
-    --danger-bg: #fbe9e6;
-    --danger-border: #e3a7a0;
-
-    --scroll-track: #f3efe2;
-    --scroll-thumb: #cfc6ad;
-    --shadow: 0 1px 3px rgba(60, 50, 20, .08);
-
-    --radius: 14px;
-}
-
-html[data-theme="dark"] {
     color-scheme: dark;
 
     --bg: #101112;
@@ -126,6 +64,68 @@ html[data-theme="dark"] {
     --scroll-track: #17191a;
     --scroll-thumb: #454545;
     --shadow: none;
+
+    --radius: 14px;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #ffffff;
+    --sidebar: #faf7ef;
+    --panel: #ffffff;
+    --panel2: #f7f3e8;
+    --line: #e6dfcf;
+
+    --gold: #9a6b12;
+    --gold-light: #b4801a;
+    --val: #8a5a00;
+
+    --text: #1d1a14;
+    --text2: #3b3526;
+    --muted: #6f6650;
+    --faint: #8d836a;
+    --title: #7a5a1a;
+
+    --green: #1b8a5a;
+    --red: #c0392b;
+
+    --accent-bg: #f3ead0;
+    --hero-bg: linear-gradient(110deg, #fff7e0, #fdfaf0 70%);
+    --hero-border: #e3cf9a;
+    --soft-bg: #fbf4de;
+    --soft-border: #e3cf9a;
+    --rate-bg: #fbf6e6;
+    --rate-border: #f0e4bd;
+
+    --input-bg: #f7f3e8;
+    --input-border: #ddd4bd;
+    --input-text: #1d1a14;
+    --placeholder: #9b917a;
+    --gold-border: #d6c9a3;
+
+    --btn-bg: #9a6b12;
+    --btn-text: #ffffff;
+    --btn-hover: #b4801a;
+
+    --hover: #f3efe2;
+    --badge-bg: #f7f3e8;
+    --badge-border: #e6dfcf;
+    --up-bg: #e8f6ee;
+    --up-border: #bfe0cd;
+    --down-bg: #fbe9e6;
+    --down-border: #f1c4be;
+    --warn-bg: #fff4de;
+    --warn-text: #7a5a1a;
+    --ok-bg: #edf7f1;
+    --ok-border: #bfe0cd;
+    --ok-text: #1b6b45;
+    --danger-bg: #fbe9e6;
+    --danger-border: #e3a7a0;
+
+    --scroll-track: #f3efe2;
+    --scroll-thumb: #cfc6ad;
+    --shadow: 0 1px 3px rgba(60, 50, 20, .08);
 }
 
 * {
@@ -147,6 +147,18 @@ body {
     direction: rtl;
 }
 
+/* چیدمان کامپیوتر: منو/داشبورد در سمت راست و محتوا در سمت چپ */
+@media (min-width: 651px) {
+    body {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        border-left: 1px solid var(--line);
+        border-right: 0;
+    }
+}
+
 button,
 input,
 select,
@@ -159,7 +171,7 @@ button {
 }
 
 /* =====================================
-   SIDEBAR - RIGHT SIDE
+   SIDEBAR
 ===================================== */
 
 .sidebar {
@@ -175,15 +187,35 @@ button {
     direction: rtl;
 }
 
+body:not(.calc-page-active) .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.brand-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: right;
+}
+
 .brand {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     align-items: center;
-    padding: 0 12px 20px;
+    padding: 0 6px 4px;
 }
 
 .brand b {
-    font-size: 20px;
+    font-size: 19px;
     letter-spacing: .4px;
 }
 
@@ -193,17 +225,35 @@ button {
     font-size: 11px;
 }
 
-.gold {
-    color: var(--gold);
-    font-size: 30px;
+.gold,
+.brand-logo {
+    color: #f0cf83;
+    font-size: 28px;
+    text-shadow: 0 0 12px rgba(216, 173, 85, 0.45);
+}
+
+.brand-title {
+    background: linear-gradient(120deg, #b4801a, #f0cf83, #d8ad55);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.brand-conn-status {
+    margin-top: 6px;
+    padding-right: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: right;
+    align-self: flex-start;
 }
 
 .side-tools {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    padding: 0 8px 18px;
+    padding: 0 2px 14px;
 }
 
 .connection-status {
@@ -211,8 +261,10 @@ button {
     font-size: 11px;
 }
 
-.connection-status.offline {
-    color: var(--red);
+.connection-status.offline,
+.connection-status.stale-price {
+    color: var(--red) !important;
+    font-weight: 700;
 }
 
 .theme-toggle {
@@ -220,9 +272,9 @@ button {
     background: var(--panel);
     color: var(--text);
     border-radius: 999px;
-    padding: 6px 12px;
+    padding: 6px 11px;
     font: inherit;
-    font-size: 12px;
+    font-size: 11px;
     white-space: nowrap;
 }
 
@@ -234,6 +286,7 @@ button {
 .sidebar nav {
     display: grid;
     gap: 8px;
+    margin-top: 8px;
 }
 
 .nav {
@@ -356,11 +409,23 @@ h1 {
     font-size: 12px;
 }
 
+/* زمان نرخ منبع: اختلاف زیر ۱ ساعت با آخرین دریافت سبز، در غیر این صورت قرمز */
 .hero-price-updated {
-    color: var(--faint);
+    color: var(--red) !important;
     font-size: 11px;
     margin-top: 10px;
     line-height: 1.9;
+    font-weight: 700;
+}
+
+.hero-price-updated.updated-fresh {
+    color: var(--green) !important;
+    font-weight: 700;
+}
+
+.hero-price-updated.updated-stale {
+    color: var(--red) !important;
+    font-weight: 700;
 }
 
 .price-source {
@@ -376,7 +441,11 @@ h1 {
     opacity: 1;
 }
 
-/* رنگ عدد: مثبت سبز، منفی قرمز */
+.talasanj-credit,
+a[href*="talasanj.info"] {
+    font-size: 1px !important;
+    line-height: 1.2 !important;
+}
 
 .val {
     color: var(--val);
@@ -389,8 +458,6 @@ h1 {
 .val.down {
     color: var(--red);
 }
-
-/* نشان «امروز ±٪» بالا سمت چپ هر باکس */
 
 .chg-badge {
     position: absolute;
@@ -435,8 +502,6 @@ h1 {
     position: static;
     flex-shrink: 0;
 }
-
-/* طلای ۱۸ عیار (کارت بزرگ) */
 
 .gold-hero {
     position: relative;
@@ -489,8 +554,6 @@ h1 {
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 }
-
-/* سایر نرخ‌های اصلی */
 
 .rate-grid {
     display: grid;
@@ -549,1337 +612,3 @@ h1 {
 
 .coin-card small {
     display: block;
-    color: var(--title);
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.coin-card .val {
-    display: block;
-    font-size: 24px;
-    font-weight: 800;
-    margin-top: 4px;
-    font-variant-numeric: tabular-nums;
-    direction: ltr;
-}
-
-.coin-meta {
-    display: grid;
-    gap: 6px;
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.coin-meta span {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.coin-meta b {
-    color: var(--val);
-    font-variant-numeric: tabular-nums;
-}
-
-.rate-rows {
-    margin-top: 8px;
-}
-
-.rate-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.rate-row:last-child {
-    border-bottom: 0;
-}
-
-.rate-row > span:first-child {
-    flex: 1;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.rate-row strong {
-    font-size: 15px;
-    font-variant-numeric: tabular-nums;
-}
-
-.suggest-main {
-    margin-top: 14px;
-    padding: 18px 14px;
-    text-align: center;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-}
-
-.suggest-main small {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.suggest-main strong {
-    display: block;
-    font-size: 30px;
-    font-weight: 800;
-    margin: 6px 0;
-}
-
-.suggest-main span {
-    color: var(--text2);
-    font-size: 13px;
-}
-
-.suggest-panel .table-wrap {
-    margin-top: 14px;
-}
-
-.suggest-panel p.muted {
-    line-height: 2;
-    margin-top: 12px;
-}
-
-/* =====================================
-   GRID AND PANELS
-===================================== */
-
-.grid {
-    display: grid;
-    gap: 15px;
-}
-
-.stats {
-    grid-template-columns: repeat(4, 1fr);
-}
-
-.stat,
-.panel {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
-    padding: 20px;
-    min-width: 0;
-}
-
-.stat span {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.stat strong {
-    display: block;
-    font-size: 21px;
-    margin: 12px 0 5px;
-    color: var(--gold);
-    overflow-wrap: anywhere;
-}
-
-.stat small {
-    color: var(--faint);
-    font-size: 11px;
-}
-
-.panel-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-}
-
-.panel h3,
-.panel h2 {
-    margin: 0;
-    font-size: 17px;
-}
-
-.text-btn {
-    background: none;
-    border: 0;
-    color: var(--gold);
-    font: inherit;
-}
-
-.recent-row {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.trade-extra {
-    display: grid;
-    gap: 15px;
-    max-width: 950px;
-    margin-top: 16px;
-}
-
-/* =====================================
-   FORMS
-===================================== */
-
-.form-panel {
-    max-width: 950px;
-}
-
-.form-panel > h2 {
-    margin-bottom: 5px;
-}
-
-.form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 17px;
-    margin-top: 24px;
-}
-
-label {
-    display: grid;
-    gap: 7px;
-    color: var(--muted);
-    font-size: 12px;
-    min-width: 0;
-}
-
-input,
-select,
-textarea {
-    width: 100%;
-    background: var(--input-bg);
-    border: 1px solid var(--input-border);
-    border-radius: 8px;
-    padding: 12px;
-    color: var(--input-text);
-    font: inherit;
-    font-size: 13px;
-    outline: none;
-    transition: .2s;
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 2px rgba(154, 107, 18, .16);
-}
-
-input::placeholder,
-textarea::placeholder {
-    color: var(--placeholder);
-}
-
-select {
-    cursor: pointer;
-}
-
-select option {
-    background: var(--panel);
-    color: var(--text);
-}
-
-textarea {
-    resize: vertical;
-    min-height: 80px;
-}
-
-.wide {
-    grid-column: 1/-1;
-}
-
-/* =====================================
-   BUTTONS
-===================================== */
-
-.primary {
-    border: 0;
-    border-radius: 9px;
-    background: var(--btn-bg);
-    color: var(--btn-text);
-    padding: 13px 20px;
-    font: 700 13px Vazirmatn, Tahoma;
-    transition: .2s;
-}
-
-.primary:hover {
-    background: var(--btn-hover);
-    transform: translateY(-1px);
-}
-
-.primary:active {
-    transform: scale(.98);
-}
-
-.secondary {
-    border: 1px solid var(--gold);
-    border-radius: 9px;
-    background: var(--soft-bg);
-    color: var(--gold);
-    padding: 12px 18px;
-    font: 600 13px Vazirmatn, Tahoma;
-}
-
-.secondary:hover {
-    background: var(--accent-bg);
-}
-
-.mode-btn {
-    border: 1px solid var(--gold);
-    background: var(--soft-bg);
-    color: var(--gold);
-    border-radius: 9px;
-    padding: 9px 13px;
-    font-family: inherit;
-}
-
-.danger-outline {
-    border: 1px solid var(--danger-border);
-    background: transparent;
-    color: var(--red);
-    padding: 8px 12px;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 11px;
-}
-
-.danger-outline:hover {
-    background: var(--danger-bg);
-}
-
-/* =====================================
-   TOTAL
-===================================== */
-
-.total {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px;
-    background: var(--soft-bg);
-    border: 1px solid var(--soft-border);
-    border-radius: 9px;
-    margin-top: 18px;
-    color: var(--text2);
-    gap: 12px;
-}
-
-.total b {
-    color: var(--gold);
-    font-size: 18px;
-}
-
-/* =====================================
-   TABLES
-===================================== */
-
-.table-wrap {
-    overflow: auto;
-    margin-top: 20px;
-    border-radius: 10px;
-}
-
-table {
-    border-collapse: collapse;
-    width: 100%;
-    white-space: nowrap;
-    font-size: 12px;
-}
-
-th,
-td {
-    padding: 13px 12px;
-    border-bottom: 1px solid var(--line);
-    text-align: right;
-}
-
-th {
-    color: var(--gold);
-    font-weight: 600;
-    background: var(--panel2);
-}
-
-td {
-    color: var(--text2);
-}
-
-tbody tr:hover {
-    background: var(--hover);
-}
-
-.buy {
-    color: var(--green);
-}
-
-.sell {
-    color: var(--red);
-}
-
-.empty {
-    text-align: center;
-    color: var(--muted);
-    padding: 28px 8px;
-    font-size: 13px;
-}
-
-/* =====================================
-   CALCULATOR TABS
-===================================== */
-
-.calc-tabs,
-.calculator-tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin: 20px 0;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 12px;
-}
-
-.calc-tab {
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    color: var(--muted);
-    border-radius: 9px;
-    padding: 11px 20px;
-    font: inherit;
-    font-size: 13px;
-    transition: .2s;
-}
-
-.calc-tab:hover {
-    border-color: var(--gold);
-    color: var(--gold);
-}
-
-.calc-tab.active {
-    background: var(--accent-bg);
-    border-color: var(--gold);
-    color: var(--gold);
-}
-
-.calc-section {
-    display: none;
-}
-
-.calc-section.active,
-.calc-section.show {
-    display: block;
-}
-
-/* =====================================
-   CALCULATOR: BIG NUMBER LAYOUT
-===================================== */
-
-.calc-light .form-grid {
-    margin-top: 14px;
-}
-
-/* بخش ثابت بالا: تب‌ها و عدد بزرگ */
-
-.calc-top {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    margin: 14px -4px 0;
-    padding: 8px 4px 10px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, .06);
-}
-
-.calc-light .calculator-tabs {
-    display: flex;
-    gap: 0;
-    margin: 0 0 8px;
-    padding: 4px;
-    background: var(--panel2);
-    border: 0;
-    border-radius: 12px;
-}
-
-.calc-light .calc-tab {
-    flex: 1;
-    padding: 10px 0;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--muted);
-    font-weight: 600;
-}
-
-.calc-light .calc-tab:hover {
-    color: var(--gold);
-}
-
-.calc-light .calc-tab.active {
-    background: var(--btn-bg);
-    color: var(--btn-text);
-}
-
-.calc-big {
-    text-align: center;
-}
-
-.calc-big small {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.calc-big b {
-    display: block;
-    color: var(--gold);
-    font-size: clamp(30px, 8vw, 44px);
-    font-weight: 800;
-    line-height: 1.35;
-    font-variant-numeric: tabular-nums;
-}
-
-/* ورودی‌های قابل جمع‌شدن: وزن، عیار، قیمت، هزینه */
-
-.calc-fold {
-    margin-top: 14px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-}
-
-.calc-fold summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 14px;
-    cursor: pointer;
-    list-style: none;
-}
-
-.calc-fold summary::-webkit-details-marker {
-    display: none;
-}
-
-.calc-fold summary::after {
-    content: '▾';
-    margin-right: auto;
-    color: var(--gold);
-    font-size: 15px;
-    transition: transform .2s;
-}
-
-.calc-fold[open] summary::after {
-    transform: rotate(180deg);
-}
-
-.fold-text {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.fold-title {
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.fold-summary {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.calc-fold .form-grid {
-    margin: 0;
-    padding: 4px 14px 14px;
-}
-
-.calc-fold input,
-.calc-fold select {
-    background: var(--panel);
-}
-
-/* کاشی‌های درصد با دکمه − و + */
-
-.tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-}
-
-.tile {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    padding: 12px 8px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    text-align: center;
-    min-width: 0;
-}
-
-.tile-title {
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.percent-control {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 6px;
-    min-width: 0;
-}
-
-.tile .percent-control {
-    margin-top: 0;
-}
-
-/* درصد در یک ردیف، دکمه‌های − و + زیرش (بدون روی هم افتادن) */
-
-.stepper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-}
-
-.step-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-}
-
-.step {
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    padding: 0;
-    border-radius: 50%;
-    border: 1px solid var(--gold-border);
-    background: var(--panel);
-    color: var(--gold);
-    font-size: 22px;
-    line-height: 1;
-}
-
-.step:active {
-    background: var(--accent-bg);
-}
-
-.tile .percent-number {
-    width: 100%;
-    max-width: 96px;
-    justify-content: center;
-}
-
-.tile .percent-number input {
-    width: 44px;
-}
-
-.tile .percent-amount {
-    padding: 6px 4px;
-    color: var(--ok-text);
-    background: var(--ok-bg);
-    border: 1px solid var(--ok-border);
-    text-align: center;
-    font-size: 11px;
-}
-
-/* ریز محاسبه: هر مورد در یک خط */
-
-.calc-details-box {
-    margin-top: 16px;
-    padding: 6px 14px 8px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-}
-
-.calc-details-box h4 {
-    margin: 8px 0 4px;
-    font-size: 13px;
-    color: var(--gold);
-}
-
-.calculator-details {
-    color: var(--text);
-    font-size: 13px;
-    line-height: 1.9;
-}
-
-.detail-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.detail-row:last-child {
-    border-bottom: 0;
-}
-
-.detail-row span {
-    color: var(--muted);
-}
-
-.detail-row b {
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 700;
-}
-
-.detail-note {
-    color: var(--muted);
-}
-
-.calc-light .primary {
-    display: block;
-    width: 100%;
-    margin-top: 14px;
-}
-
-/* مبلغ طلافروش و اختلاف: آخر صفحه، همیشه در دید */
-
-.calc-bottom {
-    position: sticky;
-    bottom: 0;
-    z-index: 25;
-    display: grid;
-    gap: 8px;
-    margin: 16px -4px 0;
-    padding: 12px 14px;
-    background: var(--bg);
-    border-top: 2px solid var(--gold);
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 -8px 20px rgba(0, 0, 0, .12);
-}
-
-.seller-diff {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    color: var(--muted);
-}
-
-.seller-diff b {
-    font-size: 18px;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-}
-
-.seller-diff.bad b {
-    color: var(--red);
-}
-
-.seller-diff.good b {
-    color: var(--green);
-}
-
-.calc-bottom p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-/* =====================================
-   STATUS
-===================================== */
-
-.warning {
-    margin-top: 20px;
-    padding: 13px;
-    background: var(--warn-bg);
-    border-right: 3px solid var(--gold);
-    color: var(--warn-text);
-    font-size: 12px;
-    line-height: 2;
-    border-radius: 6px;
-}
-
-/* =====================================
-   PERCENT CONTROLS (تنظیمات: اسلایدر)
-===================================== */
-
-.percent-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.percent-range {
-    flex: 1;
-    min-width: 0;
-    height: 6px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    accent-color: var(--gold);
-    cursor: pointer;
-}
-
-.percent-range:focus {
-    box-shadow: none;
-}
-
-.percent-number {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-    padding: 0 10px;
-    background: var(--input-bg);
-    border: 1px solid var(--gold-border);
-    border-radius: 8px;
-}
-
-.percent-number:focus-within {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 2px rgba(154, 107, 18, .16);
-}
-
-.percent-number input {
-    width: 62px;
-    padding: 9px 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    text-align: center;
-    direction: ltr;
-    font-weight: 700;
-    color: var(--val);
-    -moz-appearance: textfield;
-}
-
-.percent-number input:focus {
-    box-shadow: none;
-}
-
-.percent-number input::-webkit-outer-spin-button,
-.percent-number input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-.percent-number span {
-    color: var(--muted);
-    font-weight: 700;
-}
-
-.percent-amount {
-    padding: 7px 10px;
-    font-size: 12px;
-    color: var(--ok-text);
-    background: var(--ok-bg);
-    border: 1px solid var(--ok-border);
-    border-radius: 7px;
-    overflow-wrap: anywhere;
-}
-
-/* =====================================
-   FOOTER
-===================================== */
-
-footer {
-    text-align: center;
-    color: var(--faint);
-    font-size: 10px;
-    padding: 30px 0 10px;
-}
-
-footer a {
-    color: var(--gold);
-    text-decoration: none;
-}
-
-footer a:hover {
-    text-decoration: underline;
-}
-
-/* =====================================
-   SCROLLBAR
-===================================== */
-
-::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
-}
-
-::-webkit-scrollbar-track {
-    background: var(--scroll-track);
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--scroll-thumb);
-    border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--gold);
-}
-
-/* =====================================
-   TABLET
-===================================== */
-
-@media (max-width: 900px) and (min-width: 651px) {
-    .sidebar {
-        width: 205px;
-        min-width: 205px;
-    }
-
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    main {
-        padding: 22px;
-    }
-}
-
-/* =====================================
-   MOBILE
-===================================== */
-
-@media (max-width: 650px) {
-
-    body {
-        display: block;
-        direction: rtl;
-    }
-
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-        min-height: auto;
-        padding: 10px 12px;
-        border-left: 0;
-        border-bottom: 1px solid var(--line);
-    }
-
-    .brand {
-        padding: 4px 8px 10px;
-    }
-
-    .side-tools {
-        padding: 0 8px 10px;
-    }
-
-    .sidebar nav {
-        display: flex;
-        overflow-x: auto;
-        gap: 5px;
-        padding-bottom: 4px;
-    }
-
-    .nav {
-        white-space: nowrap;
-        padding: 9px 11px;
-        font-size: 12px;
-        flex-shrink: 0;
-    }
-
-    .sidebar-note {
-        display: none;
-    }
-
-    main {
-        width: 100%;
-        padding: 14px 12px;
-    }
-
-    h1 {
-        font-size: 20px;
-    }
-
-    .dash-head h2 {
-        font-size: 18px;
-    }
-
-    .gold-hero {
-        padding: 38px 10px 16px;
-    }
-
-    .gold-hero .val {
-        font-size: clamp(30px, 9vw, 44px);
-    }
-
-    .hero-range b {
-        font-size: 12px;
-    }
-
-    .rate-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 9px;
-    }
-
-    .rate-card {
-        padding: 42px 6px 14px;
-    }
-
-    .rate-card .val {
-        font-size: clamp(17px, 5vw, 22px);
-    }
-
-    .rate-card .hero-price-title {
-        font-size: 13px;
-    }
-
-    .chg-badge {
-        top: 9px;
-        left: 8px;
-        padding: 3px 8px;
-        font-size: 11px;
-    }
-
-    .stats {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 9px;
-    }
-
-    .stat,
-    .panel {
-        padding: 15px;
-    }
-
-    .stat strong {
-        font-size: 17px;
-    }
-
-    .form-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .wide,
-    .form-grid .wide {
-        grid-column: 1;
-    }
-
-    .total {
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .total b {
-        font-size: 15px;
-    }
-
-    .calc-tabs,
-    .calculator-tabs {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-    .calc-tab {
-        padding: 10px 5px;
-        font-size: 11px;
-    }
-
-    .calc-light .calculator-tabs {
-        display: flex;
-    }
-
-    .calc-light .calc-tab {
-        font-size: 12px;
-    }
-
-    .step {
-        width: 36px;
-        height: 36px;
-    }
-
-    .detail-row b {
-        font-size: 13px;
-    }
-
-    .table-wrap {
-        margin-left: -5px;
-        margin-right: -5px;
-    }
-
-    .percent-range {
-        height: 8px;
-    }
-
-    .percent-amount {
-        font-size: 11px;
-    }
-}
-
-/* =====================================
-   SMALL MOBILE
-===================================== */
-
-@media (max-width: 380px) {
-
-    .stat strong {
-        font-size: 15px;
-    }
-
-    .rate-card .val {
-        font-size: clamp(15px, 5vw, 18px);
-    }
-
-    .tiles {
-        grid-template-columns: 1fr;
-    }
-}
-/* =========================================
-   ADDITIONS & OVERRIDES FOR ARAZ GOLD
-========================================= */
-
-.brand-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.brand-logo {
-    color: #f0cf83 !important;
-    text-shadow: 0 0 14px rgba(216, 173, 85, 0.55);
-}
-
-.brand-title {
-    background: linear-gradient(120deg, #b4801a, #f0cf83, #9a6b12);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-}
-
-/* انتقال گزینه اتصال به سمت چپ بالا و شکلک ماه/خورشید زیر آن */
-.side-tools {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 6px;
-    padding: 0 4px 14px;
-    margin-right: auto;
-    text-align: left;
-}
-
-.connection-status {
-    text-align: left;
-    font-size: 11px;
-    line-height: 1.4;
-}
-
-.connection-status.stale-price {
-    color: var(--red) !important;
-    font-weight: 700;
-}
-
-.theme-toggle {
-    padding: 5px 10px;
-    font-size: 15px;
-    line-height: 1;
-    border-radius: 999px;
-}
-
-/* فریز شدن بخش ابتدای صفحه تا نوار منو در همه صفحات بجز حساب‌وکتاب طلافروشی */
-body:not(.calc-page-active) .sidebar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-}
-
-@media (max-width: 650px) {
-    body:not(.calc-page-active) .sidebar {
-        position: sticky;
-        top: 0;
-        z-index: 40;
-        background: var(--sidebar);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-    }
-
-    body.calc-page-active .sidebar {
-        position: static;
-    }
-}
-
-/* تمامی نوشته‌های «قیمت‌ها از طلاسنج» با سایز فونت 1 */
-.talasanj-credit,
-a[href*="talasanj.info"] {
-    font-size: 1px !important;
-    line-height: 1.2 !important;
-}
-
-/* سبز شدن زمان نرخ منبع و آخرین دریافت هنگام بروز شدن */
-.hero-price-updated.updated-fresh {
-    color: var(--green) !important;
-    font-weight: 700;
-}
-
-/* دکمه شناور پایین صفحه برای نصب برنامه */
-.pwa-fab {
-    position: fixed;
-    bottom: 18px;
-    left: 18px;
-    z-index: 60;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 11px 16px;
-    border-radius: 999px;
-    border: 1px solid var(--gold);
-    background: linear-gradient(135deg, var(--gold), var(--gold-light));
-    color: #17130b;
-    font-size: 12px;
-    font-weight: 800;
-    box-shadow: 0 8px 22px rgba(154, 107, 18, 0.28);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.pwa-fab:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 26px rgba(154, 107, 18, 0.38);
-}
-
-/* ماشین‌حساب طلاسنج */
-.ts-mode-switch {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 16px;
-}
-
-.ts-mode-btn {
-    padding: 11px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--line);
-    background: var(--panel2);
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.ts-mode-btn.active {
-    border-color: var(--gold);
-    background: var(--accent-bg);
-    color: var(--gold);
-}
-
-.ts-summary-box {
-    margin-top: 18px;
-    padding: 14px 16px;
-    background: var(--panel2);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    display: grid;
-    gap: 8px;
-}
-
-.ts-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-    font-size: 13px;
-}
-
-.ts-row:last-child {
-    border-bottom: 0;
-}
-
-.ts-total-row {
-    padding-top: 12px;
-    font-size: 15px;
-}
-
-.ts-total-row b {
-    color: var(--gold);
-    font-size: 18px;
-}
-
-.ts-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 16px;
-}
-
-@media (max-width: 650px) {
-    .ts-mode-switch,
-    .ts-actions {
-        grid-template-columns: 1fr;
-    }
-
-    .pwa-fab {
-        bottom: 14px;
-        left: 14px;
-        padding: 10px 14px;
-    }
-}
-/* چیدمان دسکتاپ: منو/داشبورد در سمت راست و محتوا در سمت چپ */
-@media (min-width: 651px) {
-    body {
-        flex-direction: row;
-    }
-
-    .sidebar {
-        border-left: 1px solid var(--line);
-        border-right: 0;
-    }
-}
-
-/* بازگشت وضعیت اتصال و دکمه تم به جایگاه اصلی در کنار هم */
-.side-tools {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 0 8px 18px;
-    margin-right: 0;
-    text-align: right;
-}
-
-.theme-toggle {
-    border: 1px solid var(--line);
-    background: var(--panel);
-    color: var(--text);
-    border-radius: 999px;
-    padding: 6px 12px;
-    font: inherit;
-    font-size: 12px;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-.brand-conn-status {
-    margin-top: 6px;
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.connection-status.stale-price {
-    color: var(--red) !important;
-    font-weight: 700;
-}
-
-/* زمان نرخ منبع: فقط وقتی بروز شد سبز، در غیر این صورت قرمز */
-.hero-price-updated {
-    color: var(--red) !important;
-    font-size: 11px;
-    margin-top: 10px;
-    line-height: 1.9;
-    font-weight: 600;
-}
-
-.hero-price-updated.updated-fresh {
-    color: var(--green) !important;
-    font-weight: 700;
-}
