@@ -1,52 +1,52 @@
-const CACHE_NAME = 'araz-gold-v54';
+/* =====================================
+   ARAZ GOLD - SERVICE WORKER
+   ===================================== */
 
-const PRICE_API_HOST = 'araz-gold-price.arsalanfaraghat8.workers.dev';
+const CACHE_NAME = 'araz-gold-v4';
+
+const PRICE_API_HOST =
+    'araz-gold-price.arsalanfaraghat8.workers.dev';
 
 const APP_FILES = [
     './',
     './index.html',
     './style.css',
-    './app.js',
-    './manifest.json'
+    './app.js?v=8',
+    './manifest.json',
+    './icon-192.png',
+    './icon-512.png'
 ];
 
-// نصب نسخه جدید
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => cache.addAll(APP_FILES))
-            .then(() => self.skipWaiting())
+        caches.open(CACHE_NAME).then(cache => {
+            return cache.addAll(APP_FILES);
+        })
     );
+
+    self.skipWaiting();
 });
 
-// فعال‌سازی نسخه جدید و حذف کش‌های قدیمی برنامه
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys()
-            .then(keys =>
-                Promise.all(
-                    keys
-                        .filter(key =>
-                            key.startsWith('araz-gold-') &&
-                            key !== CACHE_NAME
-                        )
-                        .map(key => caches.delete(key))
-                )
+        caches.keys().then(keys =>
+            Promise.all(
+                keys
+                    .filter(key => key !== CACHE_NAME)
+                    .map(key => caches.delete(key))
             )
-            .then(() => self.clients.claim())
+        )
     );
+
+    self.clients.claim();
 });
 
-// مدیریت درخواست‌ها
 self.addEventListener('fetch', event => {
     const request = event.request;
-
-    if (request.method !== 'GET') return;
-
     const url = new URL(request.url);
 
-    // قیمت آنلاین: همیشه شبکه، بدون استفاده از کش
-    if (url.hostname === PRICE_API_HOST) {
+    // قیمت آنلاین و فایل قیمت: همیشه شبکه بدون کش
+    if (url.hostname === PRICE_API_HOST || url.pathname.endsWith('/prices.json')) {
         event.respondWith(
             fetch(request, {
                 cache: 'no-store'
@@ -55,46 +55,27 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // فقط فایل‌های خود برنامه
-    if (url.origin !== self.location.origin) return;
+    if (request.method !== 'GET') return;
 
-    // فایل‌های برنامه: ابتدا شبکه، سپس کش
     event.respondWith(
-        fetch(request, {
-            cache: 'no-store'
-        })
-        .then(response => {
-            if (response && response.status === 200) {
-                const copy = response.clone();
-
-                event.waitUntil(
-                    caches.open(CACHE_NAME)
-                        .then(cache => cache.put(request, copy))
-                );
-            }
-
-            return response;
-        })
-        .catch(async () => {
-            const cached = await caches.match(request);
-
-            if (cached) return cached;
-
-            if (request.mode === 'navigate') {
-                const fallback = await caches.match('./index.html');
-
-                if (fallback) return fallback;
-            }
-
-            return new Response(
-                'این فایل در حالت آفلاین موجود نیست.',
-                {
-                    status: 503,
-                    headers: {
-                        'Content-Type': 'text/plain; charset=utf-8'
-                    }
+        fetch(request)
+            .then(networkResponse => {
+                if (
+                    networkResponse &&
+                    networkResponse.status === 200 &&
+                    networkResponse.type === 'basic'
+                ) {
+                    const copy = networkResponse.clone();
+                    caches.open(CACHE_NAME).then(cache => {
+                        cache.put(request, copy);
+                    });
                 }
-            );
-        })
+                return networkResponse;
+            })
+            .catch(() => {
+                return caches.match(request).then(cached => {
+                    return cached || caches.match('./index.html');
+                });
+            })
     );
 });
