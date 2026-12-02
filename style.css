@@ -1789,85 +1789,85 @@ footer a:hover {
 
 
 /* =====================================
-   SIDEBAR HEADER - CLEAN LAYOUT
-   ترتیب: لوگو و عنوان / توضیح / اتصال و تم
+/* =====================================
+   ARAZ GOLD - TOP HEADER
 ===================================== */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    padding-top: 12px;
+}
+
+/* ردیف اول: لوگو و نام سایت */
 .sidebar .brand {
+    order: 1;
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: center;
     flex-wrap: nowrap;
-    gap: 9px;
     width: 100%;
-    min-width: 0;
-    padding: 4px 0 8px;
+    gap: 9px;
+    padding: 4px 0 5px;
     margin: 0;
 }
 
+/* نماد لوگو */
 .sidebar .brand .gold {
-    flex: 0 0 auto;
     font-size: 34px;
     line-height: 1;
+    flex-shrink: 0;
 }
 
+/* عنوان و توضیحات */
 .sidebar .brand .brand-text {
     display: flex;
-    flex: 0 1 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 0;
     gap: 3px;
-    text-align: center;
+    min-width: 0;
 }
 
 .sidebar .brand b.brand-title {
-    display: block;
-    margin: 0;
-    font-size: 19px;
-    line-height: 1.35;
-    letter-spacing: 0;
+    font-size: 20px;
+    line-height: 1.4;
     white-space: nowrap;
+    margin: 0;
 }
 
 .sidebar .brand small {
     display: block;
-    margin: 0;
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.7;
     white-space: nowrap;
-    word-break: normal;
 }
 
+/* ردیف دوم: اینترنت و حالت شب */
 .sidebar .connection-row {
+    order: 2;
     display: flex;
     flex-direction: row;
     direction: rtl;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
     width: 100%;
-    min-width: 0;
-    padding: 4px 0 14px;
+    gap: 6px;
+    padding: 10px 0 16px;
     margin: 0;
 }
 
 .sidebar .connection-status {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 5px;
+    flex: 1;
     min-width: 0;
-    margin: 0;
     white-space: nowrap;
     font-size: 10px;
 }
 
 .sidebar .theme-toggle {
     position: static;
-    flex: 0 0 auto;
-    align-self: center;
+    flex-shrink: 0;
     width: auto;
     margin: 0;
     padding: 6px 9px;
@@ -1875,10 +1875,21 @@ footer a:hover {
     white-space: nowrap;
 }
 
+/* منوی سایت */
+.sidebar nav {
+    order: 3;
+}
+
+/* پایین سایدبار */
+.sidebar .sidebar-note {
+    order: 4;
+    margin-top: auto;
+}
+
+/* موبایل */
 @media (max-width: 650px) {
     .sidebar .brand {
-        justify-content: center;
-        padding: 2px 0 6px;
+        padding: 2px 0 5px;
     }
 
     .sidebar .brand .gold {
@@ -1887,14 +1898,5 @@ footer a:hover {
 
     .sidebar .brand b.brand-title {
         font-size: 18px;
-    }
-
-    .sidebar .brand small {
-        font-size: 9px;
-    }
-
-    .sidebar .connection-row {
-        justify-content: space-between;
-        padding: 2px 2px 8px;
     }
 }
