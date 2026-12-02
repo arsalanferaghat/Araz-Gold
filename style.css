@@ -1931,3 +1931,34 @@ footer a:hover {
         order: 5;
     }
 }
+/* وضعیت اینترنت و تغییر تم در یک ردیف */
+
+@media (min-width: 769px) {
+
+    .sidebar .connection-row {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        padding: 0 5px 15px;
+        box-sizing: border-box;
+    }
+
+    .sidebar .connection-status {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .sidebar .theme-toggle {
+        position: static;
+        flex-shrink: 0;
+        width: auto;
+        margin: 0;
+        padding: 7px 10px;
+        white-space: nowrap;
+    }
+}
