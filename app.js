@@ -674,7 +674,7 @@ function show(page) {
     const titles = {
         dashboard: 'داشبورد',
         trade: 'ثبت خرید و فروش',
-        'talasanj-calc': 'ماشین‌حساب طلاسنج',
+        'talasanj-calc': 'ماشین‌حساب',
         history: 'تاریخچه معاملات',
         calculator: 'حساب‌وکتاب طلافروشی',
         portfolio: 'دارایی من',
@@ -1282,7 +1282,7 @@ function render() {
 }
 
 /* =========================================
-   TRADE FORM & TALASANJ CALCULATOR
+   TRADE FORM & CALCULATOR
    ========================================= */
 
 function updateTradeTotal() {
