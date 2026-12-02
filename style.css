@@ -211,7 +211,7 @@ body:not(.calc-page-active) .sidebar {
     display: flex;
     gap: 10px;
     align-items: center;
-    padding: 0 6px 4px;
+    padding: 0 4px 4px;
 }
 
 .brand b {
@@ -225,11 +225,17 @@ body:not(.calc-page-active) .sidebar {
     font-size: 11px;
 }
 
+/* لوگوی طلایی بزرگ‌تر کنار Araz Gold */
 .gold,
 .brand-logo {
     color: #f0cf83;
-    font-size: 28px;
-    text-shadow: 0 0 12px rgba(216, 173, 85, 0.45);
+    font-size: 38px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-shadow: 0 0 16px rgba(216, 173, 85, 0.55);
 }
 
 .brand-title {
@@ -241,7 +247,7 @@ body:not(.calc-page-active) .sidebar {
 
 .brand-conn-status {
     margin-top: 6px;
-    padding-right: 8px;
+    padding-right: 6px;
     font-size: 11px;
     line-height: 1.5;
     text-align: right;
@@ -298,6 +304,8 @@ body:not(.calc-page-active) .sidebar {
     border-radius: 10px;
     font: inherit;
     transition: .2s;
+    display: flex;
+    align-items: center;
 }
 
 .nav span {
