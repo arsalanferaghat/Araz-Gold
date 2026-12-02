@@ -23,6 +23,7 @@ const PRICE_SOURCES = [
 const PRICE_REFRESH_INTERVAL = 60000;
 const PRICE_FETCH_TIMEOUT = 12000;
 const PRICE_RETRY_DELAY = 10000;
+const ONE_HOUR_MS = 60 * 60 * 1000;
 
 const STORAGE = {
     trades: 'ag_trades',
@@ -104,7 +105,6 @@ let settings = {
     tax: num(readStorage(STORAGE.tax, 0))
 };
 
-// درصدهای عرف (قابل تغییر در تنظیمات و در خود ماشین‌حساب)
 const DEFAULT_PERCENTS = {
     wage: 10,
     profit: 7,
@@ -139,20 +139,19 @@ let priceRequestStartedAt = 0;
 let priceRequestId = 0;
 let priceRetryTimer = null;
 let priceTimer = null;
-let priceJustUpdated = false;
 let deferredInstallPrompt = null;
 let tsCalcMode = 'gram';
 
 /* =========================================
-   THEME (حالت روز / شب)
+   THEME (پیش‌فرض حالت شب)
    ========================================= */
 
-let theme = readStorage(STORAGE.theme, 'light') === 'dark'
-    ? 'dark'
-    : 'light';
+let theme = readStorage(STORAGE.theme, 'dark') === 'light'
+    ? 'light'
+    : 'dark';
 
 function applyTheme(value) {
-    theme = value === 'dark' ? 'dark' : 'light';
+    theme = value === 'light' ? 'light' : 'dark';
 
     document.documentElement.setAttribute('data-theme', theme);
 
@@ -171,7 +170,7 @@ function applyTheme(value) {
 
     document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'dark' ? '#101112' : '#ffffff');
+        ?.setAttribute('content', theme === 'light' ? '#ffffff' : '#101112');
 }
 
 /* =========================================
@@ -242,6 +241,20 @@ function formatClock(value) {
     if (Number.isNaN(date.getTime())) return '';
 
     return date.toLocaleTimeString('fa-IR');
+}
+
+// بررسی اینکه اختلاف زمان نرخ منبع با آخرین دریافت زیر ۱ ساعت باشد
+function isSourceTimeWithinOneHour() {
+    if (!priceUpdated || !priceFetchedAt) return false;
+
+    const sourceMs = new Date(priceUpdated).getTime();
+    const fetchedMs = new Date(priceFetchedAt).getTime();
+
+    if (!Number.isFinite(sourceMs) || !Number.isFinite(fetchedMs)) {
+        return false;
+    }
+
+    return Math.abs(fetchedMs - sourceMs) < ONE_HOUR_MS;
 }
 
 function getBalance() {
@@ -341,13 +354,14 @@ async function requestPriceFrom(url) {
         const separator = url.includes('?') ? '&' : '?';
 
         const response = await fetch(
-            url + separator + '_=' + Date.now(),
+            url + separator + 't=' + Date.now() + '&r=' + Math.random().toString(36).slice(2),
             {
                 method: 'GET',
                 cache: 'no-store',
                 signal: controller.signal,
                 headers: {
-                    'Accept': 'application/json'
+                    'Accept': 'application/json',
+                    'Cache-Control': 'no-cache'
                 }
             }
         );
@@ -374,8 +388,6 @@ async function requestPriceFrom(url) {
 }
 
 function applyPriceData(data) {
-    const prevUpdated = priceUpdated;
-
     const normalizedExtra = data.extra || (
         data.prices || data.forecast || data.market
             ? {
@@ -408,11 +420,6 @@ function applyPriceData(data) {
 
     if (isOlder) {
         savePriceData();
-        priceJustUpdated = Boolean(
-            navigator.onLine &&
-            priceMode === 'online' &&
-            Boolean(priceUpdated)
-        );
         render();
 
         updatePriceStatus(
@@ -447,12 +454,6 @@ function applyPriceData(data) {
     priceUpdated = data.updatedAt || new Date().toISOString();
     priceSource = 'Talasanj';
 
-    priceJustUpdated = Boolean(
-        navigator.onLine &&
-        priceMode === 'online' &&
-        (newPrice !== oldPrice || priceUpdated !== prevUpdated || Boolean(priceUpdated))
-    );
-
     savePriceData();
     syncPriceInputs(oldPrice, newPrice);
     render();
@@ -467,16 +468,14 @@ function applyPriceData(data) {
 
 async function fetchOnlinePrice() {
     if (priceMode !== 'online' || !navigator.onLine) {
-        priceJustUpdated = false;
         return false;
     }
 
-    if (priceRequestRunning) {
-        const stuck =
-            Date.now() - priceRequestStartedAt >
-            PRICE_FETCH_TIMEOUT + 3000;
-
-        if (!stuck) return false;
+    if (
+        priceRequestRunning &&
+        Date.now() - priceRequestStartedAt <= PRICE_FETCH_TIMEOUT + 2000
+    ) {
+        return false;
     }
 
     const requestId = ++priceRequestId;
@@ -514,7 +513,6 @@ async function fetchOnlinePrice() {
     }
 
     if (!received) {
-        priceJustUpdated = false;
         render();
 
         updatePriceStatus(
@@ -535,13 +533,9 @@ async function fetchOnlinePrice() {
 }
 
 function refreshPriceNow() {
-    if (
-        priceMode === 'online' &&
-        navigator.onLine &&
-        document.visibilityState === 'visible'
-    ) {
-        fetchOnlinePrice();
-    }
+    if (priceMode !== 'online' || !navigator.onLine) return;
+    if (document.visibilityState === 'hidden') return;
+    fetchOnlinePrice();
 }
 
 /* =========================================
@@ -576,14 +570,12 @@ function setPriceMode(mode) {
         if (navigator.onLine) {
             fetchOnlinePrice();
         } else {
-            priceJustUpdated = false;
             updatePriceStatus(
                 'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند',
                 'error'
             );
         }
     } else {
-        priceJustUpdated = false;
         updatePriceStatus(
             'حالت دستی فعال است؛ قیمت را وارد و ذخیره کنید',
             'manual'
@@ -640,15 +632,11 @@ function startPriceUpdates() {
         clearInterval(priceTimer);
     }
 
-    if (priceMode !== 'online') {
-        priceJustUpdated = false;
-        return;
-    }
+    if (priceMode !== 'online') return;
 
     if (navigator.onLine) {
         fetchOnlinePrice();
     } else {
-        priceJustUpdated = false;
         updatePriceStatus(
             settings.price > 0
                 ? 'قیمت بروز نیست'
@@ -844,13 +832,13 @@ function renderDashboard() {
     safeText('gold-high', gold?.day_high > 0 ? money(gold.day_high) : '—');
     safeText('gold-prev', gold?.prev_close > 0 ? money(gold.prev_close) : '—');
 
+    const withinOneHour = isSourceTimeWithinOneHour();
     const isFresh = Boolean(
-        priceJustUpdated &&
         navigator.onLine &&
         priceMode === 'online' &&
-        settings.price > 0
+        settings.price > 0 &&
+        withinOneHour
     );
-    const isStale = !isFresh;
 
     const heroStatusEl = $('hero-price-status');
     if (heroStatusEl) {
@@ -862,19 +850,19 @@ function renderDashboard() {
                     ? '● دریافت خودکار قیمت آنلاین'
                     : '● در انتظار دریافت قیمت آنلاین';
 
-        heroStatusEl.style.color = isStale ? 'var(--red)' : '';
+        heroStatusEl.style.color = (!navigator.onLine || priceMode === 'manual') ? 'var(--red)' : '';
     }
 
     const connStatusEl = $('connection-status');
     const connWrapEl = document.querySelector('.connection-status');
 
     if (connStatusEl) {
-        connStatusEl.textContent = isFresh
+        connStatusEl.textContent = (navigator.onLine && settings.price > 0)
             ? 'متصل به اینترنت'
-            : 'بدون اینترنت';
+            : 'قیمت بروز نیست';
     }
     if (connWrapEl) {
-        connWrapEl.classList.toggle('stale-price', isStale);
+        connWrapEl.classList.toggle('stale-price', !navigator.onLine || !(settings.price > 0));
         connWrapEl.classList.toggle('offline', !navigator.onLine);
     }
 
@@ -893,7 +881,7 @@ function renderDashboard() {
 
     if (updatedEl) {
         updatedEl.classList.toggle('updated-fresh', isFresh);
-        updatedEl.classList.toggle('updated-stale', isStale);
+        updatedEl.classList.toggle('updated-stale', !isFresh);
     }
 
     paintRate(
@@ -1199,7 +1187,7 @@ function renderMarketExtras() {
 }
 
 /* =========================================
-   HISTORY
+   HISTORY & PORTFOLIO & SETTINGS
    ========================================= */
 
 function renderHistory() {
@@ -1227,10 +1215,6 @@ function renderHistory() {
     );
 }
 
-/* =========================================
-   PORTFOLIO
-   ========================================= */
-
 function renderPortfolio() {
     const balance = getBalance();
 
@@ -1244,10 +1228,6 @@ function renderPortfolio() {
     safeText('portfolio-buy', money(getTotalBuy()) + ' تومان');
     safeText('portfolio-sell', money(getTotalSell()) + ' تومان');
 }
-
-/* =========================================
-   SETTINGS
-   ========================================= */
 
 function setSettingPercent(id, value) {
     const active = document.activeElement;
@@ -1293,10 +1273,6 @@ function renderSettings() {
     updatePriceModeButton();
 }
 
-/* =========================================
-   MAIN RENDER
-   ========================================= */
-
 function render() {
     renderDashboard();
     renderHistory();
@@ -1306,7 +1282,7 @@ function render() {
 }
 
 /* =========================================
-   TRADE FORM
+   TRADE FORM & TALASANJ CALCULATOR
    ========================================= */
 
 function updateTradeTotal() {
@@ -1363,15 +1339,9 @@ $('trade-form')?.addEventListener('submit', event => {
     safeValue('unit-price', getGoldPrice());
 
     updateTradeTotal();
-
     show('history');
-
     notify('معامله با موفقیت ثبت شد.');
 });
-
-/* =========================================
-   TALASANJ CALCULATOR PAGE
-   ========================================= */
 
 function syncTalasanjCalcPrice(force = false) {
     const input = $('ts-gram18-price');
@@ -1602,10 +1572,6 @@ function calculateExchange() {
     };
 }
 
-/* =========================================
-   CALCULATOR DISPLAY
-   ========================================= */
-
 function renderCalculationDetails(details) {
     const lines = String(details || '')
         .split('\n')
@@ -1740,10 +1706,6 @@ calculatorInputs.forEach(id => {
     $(id)?.addEventListener('input', updateCalculator);
 });
 
-/* =========================================
-   SELLER COMPARISON
-   ========================================= */
-
 function updateSellerComparison() {
     const sellerAmount = num($('seller-amount')?.value);
 
@@ -1781,10 +1743,6 @@ function updateSellerComparison() {
 
 $('seller-amount')?.addEventListener('input', updateSellerComparison);
 
-/* =========================================
-   SAVE CALCULATION
-   ========================================= */
-
 $('save-calculation')?.addEventListener('click', () => {
     if (!currentCalculation || currentCalculation.total <= 0) {
         return notify('ابتدا یک محاسبه معتبر انجام دهید.');
@@ -1807,7 +1765,7 @@ $('save-calculation')?.addEventListener('click', () => {
 });
 
 /* =========================================
-   SAVE SETTINGS
+   SETTINGS, BACKUP & CONNECTION
    ========================================= */
 
 $('save-price')?.addEventListener('click', () => {
@@ -1855,10 +1813,6 @@ $('online-price')?.addEventListener('click', () => {
     }
 });
 
-/* =========================================
-   CLEAR HISTORY
-   ========================================= */
-
 $('clear-trades')?.addEventListener('click', () => {
     if (confirm('تمام معاملات این دستگاه پاک شوند؟')) {
         trades = [];
@@ -1866,10 +1820,6 @@ $('clear-trades')?.addEventListener('click', () => {
         notify('تاریخچه معاملات پاک شد.');
     }
 });
-
-/* =========================================
-   BACKUP & RESTORE
-   ========================================= */
 
 $('backup-data')?.addEventListener('click', () => {
     const backup = {
@@ -1957,39 +1907,39 @@ $('restore-data')?.addEventListener('change', async event => {
     event.target.value = '';
 });
 
-/* =========================================
-   ONLINE / OFFLINE STATUS
-   ========================================= */
-
 function updateConnection() {
     const online = navigator.onLine;
+    const hasPrice = settings.price > 0;
 
     safeText(
         'offline-status',
-        online ? 'متصل به اینترنت' : 'بدون اینترنت'
+        online ? 'متصل به اینترنت' : 'قیمت بروز نیست'
     );
 
-    const status = document.querySelector('.connection-status');
+    const statusText = $('connection-status');
+    const statusWrap = document.querySelector('.connection-status');
 
-    if (status) {
-        status.textContent = online
+    if (statusText) {
+        statusText.textContent = (online && hasPrice)
             ? 'متصل به اینترنت'
-            : 'بدون اینترنت';
+            : 'قیمت بروز نیست';
+    }
 
-        status.classList.toggle('offline', !online);
+    if (statusWrap) {
+        statusWrap.classList.toggle('stale-price', !online || !hasPrice);
+        statusWrap.classList.toggle('offline', !online);
     }
 
     if (!online) {
         updatePriceStatus(
-            settings.price > 0
-                ? 'بدون اینترنت؛ آخرین قیمت‌های ذخیره‌شده'
+            hasPrice
+                ? 'قیمت بروز نیست'
                 : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
             'error'
         );
 
         renderDashboard();
 
-       
     } else if (priceMode === 'online') {
         fetchOnlinePrice();
     }
