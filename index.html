@@ -31,30 +31,25 @@
 
     <!-- لوگو و نام برنامه -->
     <div class="brand">
-        <span class="gold">❖</span>
-        <div>
-          <b class="brand-title">Araz Gold</b>
+        <span class="gold" aria-hidden="true">❖</span>
+        <div class="brand-text">
+            <b class="brand-title">Araz Gold</b>
             <small>سامانه هوشمند معاملات طلا</small>
         </div>
     </div>
 
+    <!-- وضعیت اتصال و تغییر حالت نمایش -->
+    <div class="connection-row">
+        <div class="connection-status">
+            <span id="connection-indicator"></span>
+            <span id="connection-status">در حال بررسی اتصال...</span>
+        </div>
 
-
-    <!-- وضعیت اتصال -->
-<div class="connection-row">
-
-    <div class="connection-status">
-        <span id="connection-indicator"></span>
-        <span id="connection-status">در حال بررسی اتصال...</span>
-    </div>
-
-    <button type="button" id="theme-toggle" class="theme-toggle"
-            aria-label="تغییر حالت نمایش">
-        <span class="theme-icon">☾</span>
-        <span class="theme-label">حالت شب</span>
-    </button>
-
-</div>
+        <button type="button" id="theme-toggle" class="theme-toggle"
+                aria-label="تغییر حالت نمایش">
+            <span class="theme-icon">☾</span>
+            <span class="theme-label">حالت شب</span>
+        </button>
     </div>
 
     <nav>
