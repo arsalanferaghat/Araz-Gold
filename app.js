@@ -11,13 +11,13 @@ const $ = id => document.getElementById(id);
 const PRICE_API =
     'https://araz-gold-price.arsalanfaraghat8.workers.dev/';
 
-// فایل قیمت روی خود سایت (بدون فیلترشکن هم در دسترس است)
+// فایل قیمت روی خود سایت (پشتیبان در صورت عدم دسترسی به Worker)
 const PRICE_FILE = 'prices.json';
 
-// هر دو منبع هم‌زمان امتحان می‌شوند؛ نرخ تازه‌تر نمایش داده می‌شود
+// ابتدا Worker زنده بررسی می‌شود و در صورت خطا سراغ فایل محلی می‌رود
 const PRICE_SOURCES = [
-    { name: 'local', url: PRICE_FILE },
-    { name: 'worker', url: PRICE_API }
+    { name: 'worker', url: PRICE_API },
+    { name: 'local', url: PRICE_FILE }
 ];
 
 const PRICE_REFRESH_INTERVAL = 60000;
@@ -388,6 +388,26 @@ async function requestPriceFrom(url) {
 }
 
 function applyPriceData(data) {
+    const incoming = new Date(data.updatedAt).getTime();
+    const current = new Date(priceUpdated).getTime();
+
+    const isOlder =
+        priceSource === 'Talasanj' &&
+        Number.isFinite(incoming) &&
+        Number.isFinite(current) &&
+        incoming < current;
+
+    if (isOlder) {
+        render();
+
+        updatePriceStatus(
+            'آخرین نرخ در دسترس دریافت شد',
+            'success'
+        );
+
+        return false;
+    }
+
     const normalizedExtra = data.extra || (
         data.prices || data.forecast || data.market
             ? {
@@ -407,28 +427,7 @@ function applyPriceData(data) {
         writeStorage(STORAGE.market, marketData);
     }
 
-    const incoming = new Date(data.updatedAt).getTime();
-    const current = new Date(priceUpdated).getTime();
-
     priceFetchedAt = new Date().toISOString();
-
-    const isOlder =
-        priceSource === 'Talasanj' &&
-        Number.isFinite(incoming) &&
-        Number.isFinite(current) &&
-        incoming < current;
-
-    if (isOlder) {
-        savePriceData();
-        render();
-
-        updatePriceStatus(
-            'آخرین نرخ در دسترس دریافت شد',
-            'success'
-        );
-
-        return false;
-    }
 
     const oldPrice = settings.price;
     const newPrice = Number(data.gram18);
@@ -488,25 +487,24 @@ async function fetchOnlinePrice() {
     let received = false;
     let timedOut = false;
 
-    await Promise.all(
-        PRICE_SOURCES.map(async source => {
-            try {
-                const data = await requestPriceFrom(source.url);
-                applyPriceData(data);
-                received = true;
-            } catch (error) {
-                if (error.name === 'AbortError') {
-                    timedOut = true;
-                }
-
-                console.warn(
-                    'Price source failed:',
-                    source.name,
-                    error
-                );
+    for (const source of PRICE_SOURCES) {
+        try {
+            const data = await requestPriceFrom(source.url);
+            applyPriceData(data);
+            received = true;
+            break;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                timedOut = true;
             }
-        })
-    );
+
+            console.warn(
+                'Price source failed:',
+                source.name,
+                error
+            );
+        }
+    }
 
     if (requestId === priceRequestId) {
         priceRequestRunning = false;
