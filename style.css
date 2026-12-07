@@ -2131,3 +2131,12 @@ a[href*="talasanj.info"],
     font-size: 1px !important;
     line-height: 1.6;
 }
+.connection-status {
+    color: var(--green);
+    font-weight: 600;
+}
+
+.connection-status.stale-price,
+.connection-status.offline {
+    color: var(--red);
+}
