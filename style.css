@@ -2140,3 +2140,52 @@ a[href*="talasanj.info"],
 .connection-status.offline {
     color: var(--red);
 }
+/* کنترل‌های دایره‌ای درصد در تنظیمات، حساب‌وکتاب و ماشین‌حساب */
+.circle-percent-control .circle-stepper,
+.circle-percent-control .circle-percent-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.circle-percent-control .circle-step-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.circle-step {
+    width: 36px;
+    height: 36px;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.circle-percent-badge {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--panel-2);
+    border: 1.5px solid var(--gold);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.percent-two-digit-input {
+    width: 34px;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    text-align: center;
+    font-weight: 700;
+    outline: none;
+}
