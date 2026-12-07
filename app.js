@@ -25,6 +25,8 @@ const PRICE_FETCH_TIMEOUT = 12000;
 const PRICE_RETRY_DELAY = 10000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+const MAX_TWO_DIGIT_PERCENT = 99;
+
 const STORAGE = {
     trades: 'ag_trades',
     price: 'ag_price',
@@ -143,7 +145,7 @@ let deferredInstallPrompt = null;
 let tsCalcMode = 'gram';
 
 /* =========================================
-   THEME (پیش‌فرض حالت شب)
+   THEME (پیش‌فرض حالت روز)
    ========================================= */
 
 let theme = readStorage(STORAGE.theme, 'light') === 'dark'
@@ -151,7 +153,7 @@ let theme = readStorage(STORAGE.theme, 'light') === 'dark'
     : 'light';
 
 function applyTheme(value) {
-    theme = value === 'light' ? 'light' : 'dark';
+    theme = value === 'dark' ? 'dark' : 'light';
 
     document.documentElement.setAttribute('data-theme', theme);
 
@@ -159,8 +161,8 @@ function applyTheme(value) {
 
     if (button) {
         button.textContent = theme === 'dark'
-            ? 'حالت روز ☀'
-            : 'حالت شب ☾';
+            ? '☀ حالت روز'
+            : '☾ حالت شب';
 
         button.setAttribute(
             'aria-pressed',
@@ -844,8 +846,7 @@ function renderDashboard() {
             ? '● حالت ورود دستی قیمت'
             : !navigator.onLine
                 ? '● قیمت بروز نیست'
-               : '';
-
+                : '';
 
         heroStatusEl.style.color = (!navigator.onLine || priceMode === 'manual') ? 'var(--red)' : '';
     }
@@ -856,7 +857,7 @@ function renderDashboard() {
     if (connStatusEl) {
         connStatusEl.textContent = (navigator.onLine && settings.price > 0)
             ? '● متصل به اینترنت'
-            : 'قیمت بروز نیست';
+            : '● قیمت بروز نیست';
     }
     if (connWrapEl) {
         connWrapEl.classList.toggle('stale-price', !navigator.onLine || !(settings.price > 0));
@@ -1236,7 +1237,7 @@ function setSettingPercent(id, value) {
         return;
     }
 
-    safeValue(id, value);
+    safeValue(id, sanitizeTwoDigits(clampPercent(value, MAX_TWO_DIGIT_PERCENT)) || '0');
 }
 
 function renderSettings() {
@@ -1910,7 +1911,7 @@ function updateConnection() {
 
     safeText(
         'offline-status',
-        online ? 'متصل به اینترنت ●' : 'قیمت بروز نیست'
+        online ? '● متصل به اینترنت' : '● قیمت بروز نیست'
     );
 
     const statusText = $('connection-status');
@@ -1919,7 +1920,7 @@ function updateConnection() {
     if (statusText) {
         statusText.textContent = (online && hasPrice)
             ? '● متصل به اینترنت'
-            : 'قیمت بروز نیست';
+            : '● قیمت بروز نیست';
     }
 
     if (statusWrap) {
@@ -2012,12 +2013,36 @@ const PERCENT_DEFAULT_TARGETS = {
 };
 
 const PERCENT_SLIDER_MAX = 20;
-const PERCENT_MANUAL_MAX = 100;
+const PERCENT_MANUAL_MAX = 99;
 const PERCENT_STEP = 0.1;
 const PERCENT_BUTTON_STEP = 0.5;
 
 function clampPercent(value, max) {
     return Math.min(max, Math.max(0, num(value)));
+}
+
+function sanitizeTwoDigits(raw) {
+    const digitsOnly = String(raw ?? '').replace(/[^0-9]/g, '');
+    const limited = digitsOnly.slice(0, 2);
+    return limited === '' ? '' : String(Math.min(MAX_TWO_DIGIT_PERCENT, Number(limited)));
+}
+
+function attachSelectOnFocus(input) {
+    const selectAll = () => {
+        requestAnimationFrame(() => input.select());
+    };
+    input.addEventListener('focus', selectAll);
+    input.addEventListener('click', selectAll);
+}
+
+function createCircleStepButton(symbol, ariaLabel, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'step circle-step';
+    btn.textContent = symbol;
+    btn.setAttribute('aria-label', ariaLabel);
+    btn.addEventListener('click', onClick);
+    return btn;
 }
 
 function syncPercentSlider(id) {
@@ -2056,10 +2081,9 @@ function applyDefaultPercents() {
 
             if (!el) return;
 
-            el.value = clampPercent(
-                settings[key],
-                PERCENT_MANUAL_MAX
-            );
+            el.value = sanitizeTwoDigits(
+                clampPercent(settings[key], PERCENT_MANUAL_MAX)
+            ) || '0';
 
             syncPercentSlider(id);
         });
@@ -2076,17 +2100,14 @@ function setupPercentSliders() {
 
         input.dataset.percentReady = '1';
 
-        const startValue = clampPercent(
-            input.value,
-            PERCENT_MANUAL_MAX
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.maxLength = 2;
+        input.classList.add('percent-two-digit-input');
+        input.value = sanitizeTwoDigits(
+            clampPercent(input.value, PERCENT_MANUAL_MAX)
         );
-
-        input.type = 'number';
-        input.min = 0;
-        input.max = PERCENT_MANUAL_MAX;
-        input.step = PERCENT_STEP;
-        input.inputMode = 'decimal';
-        input.value = startValue;
+        attachSelectOnFocus(input);
 
         const slider = document.createElement('input');
         slider.type = 'range';
@@ -2095,16 +2116,28 @@ function setupPercentSliders() {
         slider.min = 0;
         slider.max = PERCENT_SLIDER_MAX;
         slider.step = PERCENT_STEP;
-        slider.value = clampPercent(startValue, PERCENT_SLIDER_MAX);
+        slider.value = clampPercent(input.value, PERCENT_SLIDER_MAX);
+
+        const minus = createCircleStepButton('−', 'کاهش درصد', () => {
+            const next = Math.round((num(input.value) - PERCENT_BUTTON_STEP) * 10) / 10;
+            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        const plus = createCircleStepButton('+', 'افزایش درصد', () => {
+            const next = Math.round((num(input.value) + PERCENT_BUTTON_STEP) * 10) / 10;
+            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
 
         const control = document.createElement('div');
-        control.className = 'percent-control';
+        control.className = 'percent-control circle-percent-control';
 
         const row = document.createElement('div');
-        row.className = 'percent-row';
+        row.className = 'percent-row circle-percent-row';
 
         const box = document.createElement('div');
-        box.className = 'percent-number';
+        box.className = 'percent-number circle-percent-badge';
 
         const sign = document.createElement('span');
         sign.textContent = '٪';
@@ -2112,40 +2145,41 @@ function setupPercentSliders() {
         input.replaceWith(control);
 
         box.append(input, sign);
-        row.append(slider, box);
+        row.append(minus, box, plus, slider);
         control.append(row);
 
         slider.addEventListener('input', () => {
-            input.value = slider.value;
+            input.value = sanitizeTwoDigits(slider.value) || '0';
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
 
-        input.addEventListener('input', () => syncPercentSlider(id));
-
-        input.addEventListener('change', () => {
-            input.value = clampPercent(
-                input.value,
-                PERCENT_MANUAL_MAX
-            );
-
+        input.addEventListener('input', () => {
+            const cleaned = sanitizeTwoDigits(input.value);
+            if (input.value !== cleaned) {
+                input.value = cleaned;
+            }
             syncPercentSlider(id);
+        });
 
+        input.addEventListener('blur', () => {
+            if (input.value === '') {
+                input.value = '0';
+            }
+            syncPercentSlider(id);
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
     });
 }
 
 function setupPercentSteppers() {
-    const MAX_TWO_DIGIT_PERCENT = 99;
+    const allPercentInputs = [
+        ...CALC_PERCENT_FIELDS,
+        'ts-wage-pct',
+        'ts-profit-pct',
+        'ts-tax-pct'
+    ];
 
-    const sanitizeTwoDigits = raw => {
-        // حذف کاراکترهای غیرعددی و نقطه
-        const digitsOnly = String(raw ?? '').replace(/[^0-9]/g, '');
-        const limited = digitsOnly.slice(0, 2);
-        return limited === '' ? '' : String(Math.min(MAX_TWO_DIGIT_PERCENT, Number(limited)));
-    };
-
-    CALC_PERCENT_FIELDS.forEach(id => {
+    allPercentInputs.forEach(id => {
         const input = $(id);
 
         if (!input || input.dataset.percentReady) return;
@@ -2162,46 +2196,40 @@ function setupPercentSteppers() {
         input.type = 'text';
         input.inputMode = 'numeric';
         input.maxLength = 2;
+        input.classList.add('percent-two-digit-input');
         input.value = sanitizeTwoDigits(
-            clampPercent(input.value, MAX_TWO_DIGIT_PERCENT)
+            clampPercent(input.value, PERCENT_MANUAL_MAX)
         );
-
-        // انتخاب خودکار کل متن هنگام کلیک یا فوکوس تا تایپ جدید روی عدد قبلی بنشیند
-        const selectAllValue = () => {
-            requestAnimationFrame(() => input.select());
-        };
-        input.addEventListener('focus', selectAllValue);
-        input.addEventListener('click', selectAllValue);
+        attachSelectOnFocus(input);
 
         const control = document.createElement('div');
-        control.className = 'percent-control';
+        control.className = 'percent-control circle-percent-control';
 
         const stepper = document.createElement('div');
-        stepper.className = 'stepper';
-
-        const minus = document.createElement('button');
-        minus.type = 'button';
-        minus.className = 'step';
-        minus.textContent = '−';
-        minus.setAttribute('aria-label', 'کاهش درصد');
-
-        const plus = document.createElement('button');
-        plus.type = 'button';
-        plus.className = 'step';
-        plus.textContent = '+';
-        plus.setAttribute('aria-label', 'افزایش درصد');
+        stepper.className = 'stepper circle-stepper';
 
         const box = document.createElement('div');
-        box.className = 'percent-number';
+        box.className = 'percent-number circle-percent-badge';
 
         const sign = document.createElement('span');
         sign.textContent = '٪';
+
+        const nudge = delta => {
+            const current = num(input.value);
+            const next = Math.round((current + delta) * 10) / 10;
+            const clamped = clampPercent(next, PERCENT_MANUAL_MAX);
+            input.value = sanitizeTwoDigits(clamped) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        const minus = createCircleStepButton('−', 'کاهش درصد', () => nudge(-PERCENT_BUTTON_STEP));
+        const plus = createCircleStepButton('+', 'افزایش درصد', () => nudge(PERCENT_BUTTON_STEP));
 
         input.replaceWith(control);
 
         box.append(input, sign);
         const stepRow = document.createElement('div');
-        stepRow.className = 'step-row';
+        stepRow.className = 'step-row circle-step-row';
         stepRow.append(minus, plus);
 
         stepper.append(box, stepRow);
@@ -2215,33 +2243,30 @@ function setupPercentSteppers() {
             control.append(amount);
         }
 
+        const triggerCalcs = () => {
+            updateCalculator();
+            if (typeof updateTalasanjCalc === 'function') {
+                updateTalasanjCalc();
+            }
+        };
+
         input.addEventListener('input', () => {
             const cleaned = sanitizeTwoDigits(input.value);
             if (input.value !== cleaned) {
                 input.value = cleaned;
             }
-            updateCalculator();
+            triggerCalcs();
         });
 
         input.addEventListener('blur', () => {
             if (input.value === '') {
                 input.value = '0';
-                updateCalculator();
+                triggerCalcs();
             }
         });
-
-        const nudge = delta => {
-            const current = num(input.value);
-            const next = Math.round((current + delta) * 10) / 10;
-            const clamped = clampPercent(next, MAX_TWO_DIGIT_PERCENT);
-            input.value = sanitizeTwoDigits(clamped) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-
-        minus.addEventListener('click', () => nudge(-PERCENT_BUTTON_STEP));
-        plus.addEventListener('click', () => nudge(PERCENT_BUTTON_STEP));
     });
 }
+
 /* =========================================
    START APPLICATION
    ========================================= */
