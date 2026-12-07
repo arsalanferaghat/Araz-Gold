@@ -855,7 +855,7 @@ function renderDashboard() {
 
     if (connStatusEl) {
         connStatusEl.textContent = (navigator.onLine && settings.price > 0)
-            ? 'متصل به اینترنت'
+            ? '● متصل به اینترنت'
             : 'قیمت بروز نیست';
     }
     if (connWrapEl) {
@@ -1910,7 +1910,7 @@ function updateConnection() {
 
     safeText(
         'offline-status',
-        online ? 'متصل به اینترنت' : 'قیمت بروز نیست'
+        online ? 'متصل به اینترنت ●' : 'قیمت بروز نیست'
     );
 
     const statusText = $('connection-status');
@@ -1918,7 +1918,7 @@ function updateConnection() {
 
     if (statusText) {
         statusText.textContent = (online && hasPrice)
-            ? 'متصل به اینترنت'
+            ? '● متصل به اینترنت'
             : 'قیمت بروز نیست';
     }
 
