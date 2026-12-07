@@ -2136,6 +2136,15 @@ function setupPercentSliders() {
 }
 
 function setupPercentSteppers() {
+    const MAX_TWO_DIGIT_PERCENT = 99;
+
+    const sanitizeTwoDigits = raw => {
+        // حذف کاراکترهای غیرعددی و نقطه
+        const digitsOnly = String(raw ?? '').replace(/[^0-9]/g, '');
+        const limited = digitsOnly.slice(0, 2);
+        return limited === '' ? '' : String(Math.min(MAX_TWO_DIGIT_PERCENT, Number(limited)));
+    };
+
     CALC_PERCENT_FIELDS.forEach(id => {
         const input = $(id);
 
@@ -2150,12 +2159,19 @@ function setupPercentSteppers() {
 
         if (title) input.setAttribute('aria-label', title);
 
-        input.type = 'number';
-        input.min = 0;
-        input.max = PERCENT_MANUAL_MAX;
-        input.step = PERCENT_STEP;
-        input.inputMode = 'decimal';
-        input.value = clampPercent(input.value, PERCENT_MANUAL_MAX);
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.maxLength = 2;
+        input.value = sanitizeTwoDigits(
+            clampPercent(input.value, MAX_TWO_DIGIT_PERCENT)
+        );
+
+        // انتخاب خودکار کل متن هنگام کلیک یا فوکوس تا تایپ جدید روی عدد قبلی بنشیند
+        const selectAllValue = () => {
+            requestAnimationFrame(() => input.select());
+        };
+        input.addEventListener('focus', selectAllValue);
+        input.addEventListener('click', selectAllValue);
 
         const control = document.createElement('div');
         control.className = 'percent-control';
@@ -2199,30 +2215,33 @@ function setupPercentSteppers() {
             control.append(amount);
         }
 
+        input.addEventListener('input', () => {
+            const cleaned = sanitizeTwoDigits(input.value);
+            if (input.value !== cleaned) {
+                input.value = cleaned;
+            }
+            updateCalculator();
+        });
+
+        input.addEventListener('blur', () => {
+            if (input.value === '') {
+                input.value = '0';
+                updateCalculator();
+            }
+        });
+
         const nudge = delta => {
-            const next = Math.round(
-                (clampPercent(input.value, PERCENT_MANUAL_MAX) + delta) * 10
-            ) / 10;
-
-            input.value = clampPercent(next, PERCENT_MANUAL_MAX);
-
+            const current = num(input.value);
+            const next = Math.round((current + delta) * 10) / 10;
+            const clamped = clampPercent(next, MAX_TWO_DIGIT_PERCENT);
+            input.value = sanitizeTwoDigits(clamped) || '0';
             input.dispatchEvent(new Event('input', { bubbles: true }));
         };
 
         minus.addEventListener('click', () => nudge(-PERCENT_BUTTON_STEP));
         plus.addEventListener('click', () => nudge(PERCENT_BUTTON_STEP));
-
-        input.addEventListener('change', () => {
-            input.value = clampPercent(
-                input.value,
-                PERCENT_MANUAL_MAX
-            );
-
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
     });
 }
-
 /* =========================================
    START APPLICATION
    ========================================= */
