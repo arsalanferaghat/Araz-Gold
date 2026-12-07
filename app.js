@@ -159,8 +159,8 @@ function applyTheme(value) {
 
     if (button) {
         button.textContent = theme === 'dark'
-            ? '☀ حالت روز'
-            : '☾ حالت شب';
+            ? 'حالت روز ☀'
+            : 'حالت شب ☾';
 
         button.setAttribute(
             'aria-pressed',
@@ -844,9 +844,8 @@ function renderDashboard() {
             ? '● حالت ورود دستی قیمت'
             : !navigator.onLine
                 ? '● قیمت بروز نیست'
-                : priceSource === 'Talasanj'
-                    ? '● دریافت خودکار قیمت آنلاین'
-                    : '● در انتظار دریافت قیمت آنلاین';
+               : '';
+
 
         heroStatusEl.style.color = (!navigator.onLine || priceMode === 'manual') ? 'var(--red)' : '';
     }
