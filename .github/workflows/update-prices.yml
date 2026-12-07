@@ -81,7 +81,7 @@ jobs:
                   try:
                       data = fetch(API + "/" + name, use_key=True)
                       data.pop("attribution", None)
-                     extra[name] = data
+                      extra[name] = data
                   except Exception as error:
                       print("Talasanj " + name + " failed:", error)
 
