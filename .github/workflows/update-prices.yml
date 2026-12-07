@@ -85,6 +85,14 @@ jobs:
                   except Exception as error:
                       print("Talasanj " + name + " failed:", error)
 
+          # پیشنهاد امروز و وضعیت بازار: اگر Worker آن‌ها را داده، همان را
+          # داخل extra هم بگذار (اپ این دو را از extra می‌خواند)
+          for name in ("forecast", "market"):
+              if base.get(name):
+                  item = dict(base[name])
+                  item.pop("attribution", None)
+                  extra[name] = item
+
           # 4) قیمت دیروز (برای نرخ‌هایی که درصد تغییرشان را API نمی‌دهد)
           prices = extra.get("prices", {})
           current = {
