@@ -2168,58 +2168,19 @@ a[href*="talasanj.info"],
     line-height: 1;
 }
 
+/* کادر عدد درصد: مستطیل گرد مثل قبل (نه دایره)؛ فقط دکمه‌های + و − دایره‌ای هستند */
 .circle-percent-badge {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: var(--panel-2);
-    border: 1.5px solid var(--gold);
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 4px;
 }
 
 .percent-two-digit-input {
-    width: 34px;
     background: transparent !important;
     border: none !important;
-    padding: 0 !important;
+    padding: 9px 0 !important;
     text-align: center;
     font-weight: 700;
     outline: none;
-}
-
-/* =====================================
-   اصلاح دایره‌های درصد
-   (همیشه دایرهٔ کامل؛ عدد و علامت ٪ داخل دایره)
-===================================== */
-.circle-percent-control .percent-number.circle-percent-badge {
-    box-sizing: border-box;
-    flex: 0 0 64px;
-    width: 64px;
-    height: 64px;
-    max-width: none;
-    padding: 0;
-    gap: 1px;
-    direction: ltr;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: var(--input-bg);
-    border: 1.5px solid var(--gold);
-}
-
-.circle-percent-control .percent-number.circle-percent-badge input.percent-two-digit-input {
-    width: 26px;
-    min-width: 0;
-    padding: 0 !important;
-    font-size: 17px;
-    line-height: 1;
-    text-align: right;
-}
-
-.circle-percent-control .percent-number.circle-percent-badge span {
-    font-size: 13px;
-    line-height: 1;
 }
