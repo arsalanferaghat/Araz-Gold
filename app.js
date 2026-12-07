@@ -146,9 +146,9 @@ let tsCalcMode = 'gram';
    THEME (پیش‌فرض حالت شب)
    ========================================= */
 
-let theme = readStorage(STORAGE.theme, 'dark') === 'light'
-    ? 'light'
-    : 'dark';
+let theme = readStorage(STORAGE.theme, 'light') === 'dark'
+    ? 'dark'
+    : 'light';
 
 function applyTheme(value) {
     theme = value === 'light' ? 'light' : 'dark';
