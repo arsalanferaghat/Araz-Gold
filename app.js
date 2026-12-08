@@ -780,6 +780,11 @@ function pctClass(value) {
     return rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
 }
 
+/* علامت ٪ همیشه سمت چپ عدد دیده شود (مستقل از جهت متن اطراف) */
+function pctLeft(text) {
+    return '\u2066٪' + text + '\u2069';
+}
+
 function fmtPct(value) {
     const rounded = Math.round(value * 10) / 10;
 
@@ -788,8 +793,8 @@ function fmtPct(value) {
         maximumFractionDigits: 1
     }).format(Math.abs(rounded));
 
-    return (rounded > 0 ? '+' : rounded < 0 ? '−' : '') +
-        digits + '٪';
+    // بدون علامت + ؛ علامت ٪ سمت چپ عدد (فقط برای منفی، علامت − می‌ماند)
+    return pctLeft(digits + (rounded < 0 ? '−' : ''));
 }
 
 function setBadge(id, value) {
@@ -1034,7 +1039,7 @@ function renderCoins() {
                 <div class="coin-meta">
                     <span>حباب
                         <b>${Number.isFinite(bubble)
-                            ? decimal2(bubble) + '٪'
+                            ? pctLeft(decimal2(bubble))
                             : '—'}</b>
                     </span>
                     <span>ارزش طلای سکه
@@ -1154,7 +1159,7 @@ function renderSuggestion() {
                 <tr>
                     <td>${item[1]}</td>
                     <td>${Number.isFinite(pUp)
-                        ? money(Math.round(pUp * 100)) + '٪'
+                        ? pctLeft(money(Math.round(pUp * 100)))
                         : '—'}</td>
                     <td>${likely.length === 2
                         ? money(likely[0]) + ' تا ' + money(likely[1])
@@ -2286,6 +2291,18 @@ function setupPercentSliders() {
         slider.step = PERCENT_STEP;
         slider.value = clampPercent(input.value, PERCENT_SLIDER_MAX);
 
+        const minus = createCircleStepButton('−', 'کاهش درصد', () => {
+            const next = Math.round((num(input.value) - PERCENT_BUTTON_STEP) * 10) / 10;
+            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        const plus = createCircleStepButton('+', 'افزایش درصد', () => {
+            const next = Math.round((num(input.value) + PERCENT_BUTTON_STEP) * 10) / 10;
+            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
         const control = document.createElement('div');
         control.className = 'percent-control circle-percent-control';
 
@@ -2301,7 +2318,7 @@ function setupPercentSliders() {
         input.replaceWith(control);
 
         box.append(input, sign);
-        row.append(box, slider);
+        row.append(minus, box, plus, slider);
         control.append(row);
 
         slider.addEventListener('input', () => {
@@ -2370,11 +2387,25 @@ function setupPercentSteppers() {
         const sign = document.createElement('span');
         sign.textContent = '٪';
 
+        const nudge = delta => {
+            const current = num(input.value);
+            const next = Math.round((current + delta) * 10) / 10;
+            const clamped = clampPercent(next, PERCENT_MANUAL_MAX);
+            input.value = sanitizeTwoDigits(clamped) || '0';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        const minus = createCircleStepButton('−', 'کاهش درصد', () => nudge(-PERCENT_BUTTON_STEP));
+        const plus = createCircleStepButton('+', 'افزایش درصد', () => nudge(PERCENT_BUTTON_STEP));
+
         input.replaceWith(control);
 
         box.append(input, sign);
+        const stepRow = document.createElement('div');
+        stepRow.className = 'step-row circle-step-row';
+        stepRow.append(minus, plus);
 
-        stepper.append(box);
+        stepper.append(box, stepRow);
         control.append(stepper);
 
         if (PERCENT_AMOUNT_MAP[id]) {
