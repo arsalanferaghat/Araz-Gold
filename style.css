@@ -2184,3 +2184,124 @@ a[href*="talasanj.info"],
     font-weight: 700;
     outline: none;
 }
+
+/* =====================================
+   ماشین‌حساب به سبک طلاسنج
+===================================== */
+.ts-tab-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.ts-tab-btn {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.ts-tab-btn.active {
+    border-color: var(--gold);
+    background: var(--accent-bg);
+    color: var(--gold);
+}
+
+.ts-price-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.ts-price-row .secondary {
+    padding: 11px 14px;
+    white-space: nowrap;
+}
+
+.ts-tab,
+.ts-tab-result {
+    display: none;
+}
+
+.ts-tab.active,
+.ts-tab-result.active {
+    display: block;
+}
+
+.ts-tab > .ts-grid {
+    margin-top: 14px;
+}
+
+.ts-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.ts-chip {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--gold-border);
+    background: var(--panel2);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.ts-chip:active {
+    background: var(--accent-bg);
+}
+
+.ts-hint {
+    display: block;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+#ts-percents {
+    margin-top: 14px;
+}
+
+.ts-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.ts-table-title {
+    margin: 22px 0 10px;
+    font-size: 15px;
+}
+
+.ts-ayar-table td:last-child,
+.ts-ayar-table th:last-child {
+    text-align: left;
+}
+
+#ts-percents .ts-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+}
+
+#ts-percents label {
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 560px) {
+    .ts-tab-btn {
+        padding: 9px 4px;
+        font-size: 11px;
+    }
+}
