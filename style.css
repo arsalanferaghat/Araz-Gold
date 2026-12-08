@@ -2305,3 +2305,45 @@ a[href*="talasanj.info"],
         font-size: 11px;
     }
 }
+
+/* =====================================
+   کادر درصد: علامت ٪ سمت چپ عدد (بدون دکمه + و −)
+===================================== */
+.circle-percent-badge {
+    direction: rtl;
+    flex-direction: row;
+}
+
+.circle-percent-control .circle-stepper {
+    align-items: stretch;
+}
+
+/* =====================================
+   دکمهٔ حالت شب و روز: فقط آیکون (ماه / خورشید)
+===================================== */
+.theme-toggle,
+.sidebar .theme-toggle.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+}
+
+.theme-toggle svg {
+    display: block;
+}
+
+.circle-percent-control .percent-number input.percent-two-digit-input {
+    width: 28px;
+    text-align: right;
+}
+
+.circle-percent-control .percent-number span {
+    margin-top: 1px;
+}
