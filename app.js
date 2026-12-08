@@ -51,6 +51,11 @@ const money = value =>
         maximumFractionDigits: 0
     }).format(Number(value) || 0);
 
+/* مبالغ در صفحه‌های غیر از داشبورد: سه رقم آخر صفر نمایش داده می‌شود
+   (فقط نمایش؛ داده‌های ذخیره‌شده و محاسبات دقیق می‌مانند) */
+const moneyRounded = value =>
+    money(Math.trunc((Number(value) || 0) / 1000) * 1000);
+
 const decimal = value =>
     new Intl.NumberFormat('fa-IR', {
         maximumFractionDigits: 3
@@ -1221,8 +1226,8 @@ function renderHistory() {
                         ${t.market === 'iran' ? 'ایران' : 'جهانی'}
                     </td>
                     <td>${decimal(t.weight)} گرم</td>
-                    <td>${money(t.unit)} تومان</td>
-                    <td>${money(t.total)} تومان</td>
+                    <td>${moneyRounded(t.unit)} تومان</td>
+                    <td>${moneyRounded(t.total)} تومان</td>
                     <td>${escapeHtml(t.note || '—')}</td>
                 </tr>
             `).join('')
@@ -1237,11 +1242,11 @@ function renderPortfolio() {
 
     safeText(
         'portfolio-value',
-        money(Math.max(0, balance) * getGoldPrice()) + ' تومان'
+        moneyRounded(Math.max(0, balance) * getGoldPrice()) + ' تومان'
     );
 
-    safeText('portfolio-buy', money(getTotalBuy()) + ' تومان');
-    safeText('portfolio-sell', money(getTotalSell()) + ' تومان');
+    safeText('portfolio-buy', moneyRounded(getTotalBuy()) + ' تومان');
+    safeText('portfolio-sell', moneyRounded(getTotalSell()) + ' تومان');
 }
 
 function setSettingPercent(id, value) {
@@ -1312,7 +1317,7 @@ function updateTradeTotal() {
 
     safeText(
         'trade-total',
-        money(weight * unit + fee) + ' تومان'
+        moneyRounded(weight * unit + fee) + ' تومان'
     );
 }
 
@@ -1391,11 +1396,11 @@ function updateTalasanjCalc() {
     const taxAmount = ((wageAmount + profitAmount) * taxPct) / 100;
     const finalAmount = rawAmount + wageAmount + profitAmount + taxAmount;
 
-    safeText('ts-raw-amount', money(rawAmount) + ' تومان');
-    safeText('ts-wage-amount', money(wageAmount) + ' تومان');
-    safeText('ts-profit-amount', money(profitAmount) + ' تومان');
-    safeText('ts-tax-amount', money(taxAmount) + ' تومان');
-    safeText('ts-final-amount', money(finalAmount) + ' تومان');
+    safeText('ts-raw-amount', moneyRounded(rawAmount) + ' تومان');
+    safeText('ts-wage-amount', moneyRounded(wageAmount) + ' تومان');
+    safeText('ts-profit-amount', moneyRounded(profitAmount) + ' تومان');
+    safeText('ts-tax-amount', moneyRounded(taxAmount) + ' تومان');
+    safeText('ts-final-amount', moneyRounded(finalAmount) + ' تومان');
 
     updateTsBudget();
     updateTsSell();
@@ -1447,8 +1452,8 @@ function updateTsBudget() {
 
     safeText('ts-budget-grams', decimal(grams) + ' گرم');
     safeText('ts-budget-mesghal', decimal(mesghal) + ' مثقال');
-    safeText('ts-budget-raw', money(rawAmount) + ' تومان');
-    safeText('ts-budget-extras', money(budget - rawAmount) + ' تومان');
+    safeText('ts-budget-raw', moneyRounded(rawAmount) + ' تومان');
+    safeText('ts-budget-extras', moneyRounded(budget - rawAmount) + ' تومان');
     safeText(
         'ts-budget-note',
         'با ' + money(budget) + ' تومان حدود ' + decimal(grams) +
@@ -1473,12 +1478,12 @@ function updateTsSell() {
     const deduct = value * deductPct / 100;
     const final = value - deduct;
 
-    safeText('ts-sell-value', money(value) + ' تومان');
-    safeText('ts-sell-deduct-amount', money(deduct) + ' تومان');
-    safeText('ts-sell-final', money(final) + ' تومان');
+    safeText('ts-sell-value', moneyRounded(value) + ' تومان');
+    safeText('ts-sell-deduct-amount', moneyRounded(deduct) + ' تومان');
+    safeText('ts-sell-final', moneyRounded(final) + ' تومان');
     safeText(
         'ts-sell-note',
-        'طلای ' + decimal(weight) + ' گرمی شما حدود ' + money(final) +
+        'طلای ' + decimal(weight) + ' گرمی شما حدود ' + moneyRounded(final) +
         ' تومان می‌ارزد. اجرت و سود و مالیاتی که موقع خرید داده‌اید برنمی‌گردد.'
     );
 }
@@ -1492,7 +1497,7 @@ function updateTsAyarTable() {
     body.innerHTML = base > 0
         ? TS_AYAR_ROWS.map(([label, ratio]) =>
             '<tr><td>' + label + '</td><td>' +
-            money(base * ratio) + ' تومان</td></tr>'
+            moneyRounded(base * ratio) + ' تومان</td></tr>'
         ).join('')
         : '<tr><td colspan="2" class="empty">ابتدا قیمت پایه را وارد کنید.</td></tr>';
 }
@@ -1639,10 +1644,10 @@ function calculateBuy() {
             tax: taxAmount
         },
         details: `
-            ارزش طلای خام: ${money(raw)} تومان
-            اجرت: ${money(wageAmount)} تومان
-            سود فروشنده: ${money(profitAmount)} تومان
-            مالیات: ${money(taxAmount)} تومان
+            ارزش طلای خام: ${moneyRounded(raw)} تومان
+            اجرت: ${moneyRounded(wageAmount)} تومان
+            سود فروشنده: ${moneyRounded(profitAmount)} تومان
+            مالیات: ${moneyRounded(taxAmount)} تومان
             هزینه اضافی: ${money(extra)} تومان
         `
     };
@@ -1673,10 +1678,10 @@ function calculateSell() {
             deduction: deductionAmount
         },
         details: `
-            ارزش طلای خام: ${money(raw)} تومان
-            کسورات: ${money(deductionAmount)} تومان
+            ارزش طلای خام: ${moneyRounded(raw)} تومان
+            کسورات: ${moneyRounded(deductionAmount)} تومان
             هزینه اضافی: ${money(extra)} تومان
-            مبلغ نهایی فروش: ${money(total)} تومان
+            مبلغ نهایی فروش: ${moneyRounded(total)} تومان
         `
     };
 }
@@ -1724,13 +1729,13 @@ function calculateExchange() {
             tax: taxAmount
         },
         details: `
-            ارزش طلای قدیمی: ${money(oldValue)} تومان
-            ارزش طلای جدید: ${money(newValue)} تومان
-            اجرت: ${money(wageAmount)} تومان
-            سود فروشنده: ${money(profitAmount)} تومان
-            مالیات: ${money(taxAmount)} تومان
+            ارزش طلای قدیمی: ${moneyRounded(oldValue)} تومان
+            ارزش طلای جدید: ${moneyRounded(newValue)} تومان
+            اجرت: ${moneyRounded(wageAmount)} تومان
+            سود فروشنده: ${moneyRounded(profitAmount)} تومان
+            مالیات: ${moneyRounded(taxAmount)} تومان
             هزینه اضافی: ${money(extra)} تومان
-            مبلغ نهایی تعویض: ${money(difference)} تومان
+            مبلغ نهایی تعویض: ${moneyRounded(difference)} تومان
         `
     };
 }
@@ -1821,7 +1826,7 @@ function updateCalculator() {
     };
 
     safeText('calc-sticky-title', titles[type]);
-    safeText('calc-sticky-amount', money(result.total) + ' تومان');
+    safeText('calc-sticky-amount', moneyRounded(result.total) + ' تومان');
 
     renderCalculationDetails(result.details);
     updateFoldSummaries();
@@ -1886,7 +1891,7 @@ function updateSellerComparison() {
 
     safeText(
         'seller-difference',
-        money(Math.abs(difference)) + ' تومان'
+        moneyRounded(Math.abs(difference)) + ' تومان'
     );
 
     let message;
@@ -2234,7 +2239,7 @@ function showPercentAmounts(results) {
         const amounts = results?.[kind]?.amounts;
 
         el.textContent = amounts
-            ? 'مبلغ: ' + money(amounts[part]) + ' تومان'
+            ? 'مبلغ: ' + moneyRounded(amounts[part]) + ' تومان'
             : 'مبلغ: —';
     });
 }
