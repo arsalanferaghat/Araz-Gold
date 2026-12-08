@@ -2187,8 +2187,8 @@ const PERCENT_DEFAULT_TARGETS = {
 
 const PERCENT_SLIDER_MAX = 20;
 const PERCENT_MANUAL_MAX = 99;
-const PERCENT_STEP = 0.1;
-const PERCENT_BUTTON_STEP = 0.5;
+const PERCENT_STEP = 1;
+const PERCENT_BUTTON_STEP = 1;
 
 function clampPercent(value, max) {
     return Math.min(max, Math.max(0, num(value)));
