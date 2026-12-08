@@ -289,6 +289,18 @@ function getGoldPrice() {
     return num(settings.price);
 }
 
+/* نرخ طلا در صفحه‌های غیر از داشبورد (در حالت آنلاین):
+   سه رقم آخر صفر می‌شود. داشبورد همان نرخ دقیق را نشان می‌دهد. */
+function floorToThousand(value) {
+    const n = Number(value) || 0;
+    return n > 0 ? Math.floor(n / 1000) * 1000 : n;
+}
+
+function getGoldPriceForInputs() {
+    const price = getGoldPrice();
+    return priceMode === 'online' ? floorToThousand(price) : price;
+}
+
 function savePriceData() {
     writeStorage(STORAGE.price, settings.price);
     writeStorage(STORAGE.ounce, settings.ounce);
@@ -320,10 +332,15 @@ function syncPriceInputs(oldPrice, newPrice) {
 
         const matchesPrevious =
             oldPrice > 0 &&
-            Math.abs(current - oldPrice) < 1;
+            (
+                Math.abs(current - oldPrice) < 1 ||
+                Math.abs(current - floorToThousand(oldPrice)) < 1
+            );
 
         if (isEmpty || matchesPrevious) {
-            el.value = newPrice;
+            el.value = priceMode === 'online'
+                ? floorToThousand(newPrice)
+                : newPrice;
         }
     });
 
@@ -1241,7 +1258,12 @@ function setSettingPercent(id, value) {
 }
 
 function renderSettings() {
-    safeValue('setting-price', settings.price || '');
+    safeValue(
+        'setting-price',
+        (priceMode === 'online'
+            ? floorToThousand(settings.price)
+            : settings.price) || ''
+    );
     safeValue('setting-ounce', settings.ounce || '');
     safeValue('setting-dollar', settings.dollar || '');
     setSettingPercent('setting-wage', settings.wage || 0);
@@ -1334,7 +1356,7 @@ $('trade-form')?.addEventListener('submit', event => {
     event.target.reset();
 
     safeValue('fee', 0);
-    safeValue('unit-price', getGoldPrice());
+    safeValue('unit-price', getGoldPriceForInputs());
 
     updateTradeTotal();
     show('history');
@@ -1345,7 +1367,7 @@ function syncTalasanjCalcPrice(force = false) {
     const input = $('ts-gram18-price');
     if (!input) return;
 
-    const livePrice = getGoldPrice();
+    const livePrice = getGoldPriceForInputs();
     if (livePrice > 0 && (force || !num(input.value))) {
         input.value = livePrice;
     }
@@ -1354,7 +1376,7 @@ function syncTalasanjCalcPrice(force = false) {
 function updateTalasanjCalc() {
     const weightInput = num($('ts-weight')?.value);
     const purity = num($('ts-purity')?.value || 750);
-    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
+    const gram18Price = num($('ts-gram18-price')?.value || getGoldPriceForInputs());
     const wagePct = num($('ts-wage-pct')?.value);
     const profitPct = num($('ts-profit-pct')?.value);
     const taxPct = num($('ts-tax-pct')?.value);
@@ -1392,7 +1414,7 @@ const TS_AYAR_ROWS = [
 ];
 
 function tsBasePrice() {
-    return num($('ts-gram18-price')?.value || getGoldPrice());
+    return num($('ts-gram18-price')?.value || getGoldPriceForInputs());
 }
 
 function updateTsBudget() {
@@ -1515,7 +1537,7 @@ $('ts-use-live-price')?.addEventListener('click', () => {
 });
 
 $('ts-send-to-trade')?.addEventListener('click', () => {
-    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
+    const gram18Price = num($('ts-gram18-price')?.value || getGoldPriceForInputs());
     const weightVal = num($('ts-weight')?.value);
 
     if (weightVal > 0) safeValue('weight', weightVal);
