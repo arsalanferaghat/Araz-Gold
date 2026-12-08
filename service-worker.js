@@ -3,7 +3,7 @@
    ARAZ GOLD - SERVICE WORKER
    ===================================== */
 
-const CACHE_NAME = 'araz-gold-v109';
+const CACHE_NAME = 'araz-gold-v110';
 
 const PRICE_API_HOST =
     'araz-gold-price.arsalanfaraghat8.workers.dev';
