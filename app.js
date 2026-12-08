@@ -1374,6 +1374,105 @@ function updateTalasanjCalc() {
     safeText('ts-profit-amount', money(profitAmount) + ' تومان');
     safeText('ts-tax-amount', money(taxAmount) + ' تومان');
     safeText('ts-final-amount', money(finalAmount) + ' تومان');
+
+    updateTsBudget();
+    updateTsSell();
+    updateTsAyarTable();
+}
+
+/* ماشین‌حساب به سبک طلاسنج:
+   با پولم چقدر طلا می‌شود؟ / طلای من چقدر می‌ارزد؟ / جدول قیمت عیارها */
+
+const TS_AYAR_ROWS = [
+    ['طلای ۲۴ عیار (خالص)', 999 / 750],
+    ['طلای ۲۲ عیار', 916 / 750],
+    ['طلای ۲۱ عیار', 875 / 750],
+    ['طلای ۱۸ عیار', 1],
+    ['طلای ۱۷ عیار (آبشده)', 17 / 18]
+];
+
+function tsBasePrice() {
+    return num($('ts-gram18-price')?.value || getGoldPrice());
+}
+
+function updateTsBudget() {
+    const budget = num($('ts-budget')?.value);
+    const purity = num($('ts-budget-purity')?.value || 750);
+    const wage = num($('ts-wage-pct')?.value) / 100;
+    const profit = num($('ts-profit-pct')?.value) / 100;
+    const tax = num($('ts-tax-pct')?.value) / 100;
+    const pricePerGram = tsBasePrice() * (purity / 750);
+
+    safeText('ts-budget-hint', budget > 0 ? money(budget) + ' تومان' : '');
+
+    if (budget <= 0 || pricePerGram <= 0) {
+        ['ts-budget-grams', 'ts-budget-mesghal', 'ts-budget-raw', 'ts-budget-extras']
+            .forEach(id => safeText(id, '—'));
+        safeText('ts-budget-note', 'مبلغ را وارد کنید تا حساب کنیم.');
+        return;
+    }
+
+    // مبلغ کل = طلا × [(۱+اجرت)(۱+سود) + مالیات × (اجرت + (۱+اجرت) × سود)]
+    const factor = (1 + wage) * (1 + profit) +
+        tax * (wage + (1 + wage) * profit);
+
+    const rawAmount = budget / factor;
+    const grams = rawAmount / pricePerGram;
+    const mesghal = rawAmount / tsBasePrice() / 4.3318;
+
+    const purityLabel = $('ts-budget-purity')
+        ?.selectedOptions[0]?.textContent.trim() || 'طلا';
+
+    safeText('ts-budget-grams', decimal(grams) + ' گرم');
+    safeText('ts-budget-mesghal', decimal(mesghal) + ' مثقال');
+    safeText('ts-budget-raw', money(rawAmount) + ' تومان');
+    safeText('ts-budget-extras', money(budget - rawAmount) + ' تومان');
+    safeText(
+        'ts-budget-note',
+        'با ' + money(budget) + ' تومان حدود ' + decimal(grams) +
+        ' گرم ' + purityLabel + ' می‌توانید بخرید.'
+    );
+}
+
+function updateTsSell() {
+    const weight = num($('ts-sell-weight')?.value);
+    const purity = num($('ts-sell-purity')?.value || 750);
+    const deductPct = Math.min(100, Math.max(0, num($('ts-sell-deduct')?.value)));
+    const pricePerGram = tsBasePrice() * (purity / 750);
+
+    if (weight <= 0 || pricePerGram <= 0) {
+        ['ts-sell-value', 'ts-sell-deduct-amount', 'ts-sell-final']
+            .forEach(id => safeText(id, '—'));
+        safeText('ts-sell-note', 'وزن را وارد کنید تا حساب کنیم.');
+        return;
+    }
+
+    const value = weight * pricePerGram;
+    const deduct = value * deductPct / 100;
+    const final = value - deduct;
+
+    safeText('ts-sell-value', money(value) + ' تومان');
+    safeText('ts-sell-deduct-amount', money(deduct) + ' تومان');
+    safeText('ts-sell-final', money(final) + ' تومان');
+    safeText(
+        'ts-sell-note',
+        'طلای ' + decimal(weight) + ' گرمی شما حدود ' + money(final) +
+        ' تومان می‌ارزد. اجرت و سود و مالیاتی که موقع خرید داده‌اید برنمی‌گردد.'
+    );
+}
+
+function updateTsAyarTable() {
+    const body = $('ts-ayar-body');
+    if (!body) return;
+
+    const base = tsBasePrice();
+
+    body.innerHTML = base > 0
+        ? TS_AYAR_ROWS.map(([label, ratio]) =>
+            '<tr><td>' + label + '</td><td>' +
+            money(base * ratio) + ' تومان</td></tr>'
+        ).join('')
+        : '<tr><td colspan="2" class="empty">ابتدا قیمت پایه را وارد کنید.</td></tr>';
 }
 
 document.querySelectorAll('.ts-mode-btn[data-ts-mode]').forEach(btn => {
@@ -1424,6 +1523,50 @@ $('ts-send-to-trade')?.addEventListener('click', () => {
 
     updateTradeTotal();
     show('trade');
+});
+
+function setTsTab(name) {
+    document.querySelectorAll('.ts-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tsTab === name);
+    });
+
+    ['budget', 'sell', 'new'].forEach(key => {
+        $('ts-tab-' + key)?.classList.toggle('active', key === name);
+    });
+
+    $('ts-result-budget')?.classList.toggle('active', name === 'budget');
+
+    const percents = $('ts-percents');
+    if (percents) {
+        percents.style.display = name === 'sell' ? 'none' : '';
+    }
+
+    updateTalasanjCalc();
+}
+
+document.querySelectorAll('.ts-tab-btn[data-ts-tab]').forEach(btn => {
+    btn.addEventListener('click', () => setTsTab(btn.dataset.tsTab));
+});
+
+document.querySelectorAll('.ts-chip[data-fill]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = $(btn.dataset.fill);
+        if (!input) return;
+
+        input.value = btn.dataset.value;
+        updateTalasanjCalc();
+    });
+});
+
+[
+    'ts-budget',
+    'ts-budget-purity',
+    'ts-sell-weight',
+    'ts-sell-purity',
+    'ts-sell-deduct'
+].forEach(id => {
+    $(id)?.addEventListener('input', updateTalasanjCalc);
+    $(id)?.addEventListener('change', updateTalasanjCalc);
 });
 
 /* =========================================
