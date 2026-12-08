@@ -25,6 +25,9 @@ const PRICE_FETCH_TIMEOUT = 12000;
 const PRICE_RETRY_DELAY = 10000;
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
+const THEME_ICON_MOON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const THEME_ICON_SUN = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
 const MAX_TWO_DIGIT_PERCENT = 99;
 
 const STORAGE = {
@@ -165,9 +168,14 @@ function applyTheme(value) {
     const button = document.getElementById('theme-toggle');
 
     if (button) {
-        button.textContent = theme === 'dark'
-            ? '☀ حالت روز'
-            : '☾ حالت شب';
+        // در حالت شب آیکون خورشید (رفتن به روز) و در حالت روز آیکون ماه (رفتن به شب)
+        button.innerHTML = theme === 'dark'
+            ? THEME_ICON_SUN
+            : THEME_ICON_MOON;
+
+        button.title = theme === 'dark'
+            ? 'حالت روز'
+            : 'حالت شب';
 
         button.setAttribute(
             'aria-pressed',
@@ -1575,16 +1583,6 @@ document.querySelectorAll('.ts-tab-btn[data-ts-tab]').forEach(btn => {
     btn.addEventListener('click', () => setTsTab(btn.dataset.tsTab));
 });
 
-document.querySelectorAll('.ts-chip[data-fill]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const input = $(btn.dataset.fill);
-        if (!input) return;
-
-        input.value = btn.dataset.value;
-        updateTalasanjCalc();
-    });
-});
-
 [
     'ts-budget',
     'ts-budget-purity',
@@ -2288,18 +2286,6 @@ function setupPercentSliders() {
         slider.step = PERCENT_STEP;
         slider.value = clampPercent(input.value, PERCENT_SLIDER_MAX);
 
-        const minus = createCircleStepButton('−', 'کاهش درصد', () => {
-            const next = Math.round((num(input.value) - PERCENT_BUTTON_STEP) * 10) / 10;
-            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-
-        const plus = createCircleStepButton('+', 'افزایش درصد', () => {
-            const next = Math.round((num(input.value) + PERCENT_BUTTON_STEP) * 10) / 10;
-            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-
         const control = document.createElement('div');
         control.className = 'percent-control circle-percent-control';
 
@@ -2315,7 +2301,7 @@ function setupPercentSliders() {
         input.replaceWith(control);
 
         box.append(input, sign);
-        row.append(minus, box, plus, slider);
+        row.append(box, slider);
         control.append(row);
 
         slider.addEventListener('input', () => {
@@ -2384,25 +2370,11 @@ function setupPercentSteppers() {
         const sign = document.createElement('span');
         sign.textContent = '٪';
 
-        const nudge = delta => {
-            const current = num(input.value);
-            const next = Math.round((current + delta) * 10) / 10;
-            const clamped = clampPercent(next, PERCENT_MANUAL_MAX);
-            input.value = sanitizeTwoDigits(clamped) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-
-        const minus = createCircleStepButton('−', 'کاهش درصد', () => nudge(-PERCENT_BUTTON_STEP));
-        const plus = createCircleStepButton('+', 'افزایش درصد', () => nudge(PERCENT_BUTTON_STEP));
-
         input.replaceWith(control);
 
         box.append(input, sign);
-        const stepRow = document.createElement('div');
-        stepRow.className = 'step-row circle-step-row';
-        stepRow.append(minus, plus);
 
-        stepper.append(box, stepRow);
+        stepper.append(box);
         control.append(stepper);
 
         if (PERCENT_AMOUNT_MAP[id]) {
