@@ -1,2440 +1,1130 @@
-'use strict';
+<!doctype html>
+<html lang="fa" dir="rtl">
 
-/* =========================================
-   ARAZ GOLD - Application Core
-   Online Gold Price + Offline Manual Mode
-   قیمت‌ها از طلاسنج (talasanj.info)
-   ========================================= */
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
 
-const $ = id => document.getElementById(id);
+  <title>Araz Gold | سامانه هوشمند معاملات طلا</title>
 
-const PRICE_API =
-    'https://araz-gold-price.arsalanfaraghat8.workers.dev/';
-
-// فایل قیمت روی خود سایت (پشتیبان در صورت عدم دسترسی به Worker)
-const PRICE_FILE = 'prices.json';
-
-// ابتدا Worker زنده بررسی می‌شود و در صورت خطا سراغ فایل محلی می‌رود
-const PRICE_SOURCES = [
-    { name: 'worker', url: PRICE_API },
-    { name: 'local', url: PRICE_FILE }
-];
-
-const PRICE_REFRESH_INTERVAL = 60000;
-const PRICE_FETCH_TIMEOUT = 12000;
-const PRICE_RETRY_DELAY = 10000;
-const ONE_HOUR_MS = 60 * 60 * 1000;
-
-const MAX_TWO_DIGIT_PERCENT = 99;
-
-const STORAGE = {
-    trades: 'ag_trades',
-    price: 'ag_price',
-    ounce: 'ag_ounce',
-    dollar: 'ag_dollar',
-    tether: 'ag_tether',
-    wage: 'ag_wage',
-    profit: 'ag_profit',
-    tax: 'ag_tax',
-    calculations: 'ag_calculations',
-    priceMode: 'ag_price_mode',
-    priceUpdated: 'ag_price_updated',
-    priceFetched: 'ag_price_fetched',
-    priceSource: 'ag_price_source',
-    defaultsApplied: 'ag_defaults_v1',
-    market: 'ag_market',
-    theme: 'ag_theme'
-};
-
-const money = value =>
-    new Intl.NumberFormat('fa-IR', {
-        maximumFractionDigits: 0
-    }).format(Number(value) || 0);
-
-const decimal = value =>
-    new Intl.NumberFormat('fa-IR', {
-        maximumFractionDigits: 3
-    }).format(Number(value) || 0);
-
-const decimal2 = value =>
-    new Intl.NumberFormat('fa-IR', {
-        maximumFractionDigits: 2
-    }).format(Number(value) || 0);
-
-const num = value => {
-    if (typeof value === 'string') {
-        value = value
-            .replace(/[٬,]/g, '')
-            .replace(/[٫]/g, '.')
-            .replace(/[۰-۹]/g, d =>
-                String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-            )
-            .replace(/[٠-٩]/g, d =>
-                String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-            );
-    }
-
-    return Number(value) || 0;
-};
-
-function readStorage(key, fallback) {
+  <meta name="description" content="Araz Gold - مدیریت خرید، فروش، تعویض و محاسبات طلا">
+<link rel="icon" href="./icons/favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <script>
     try {
-        const value = localStorage.getItem(key);
-        return value === null ? fallback : JSON.parse(value);
-    } catch {
-        return fallback;
+      var t = JSON.parse(localStorage.getItem('ag_theme'));
+      document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark');
     }
-}
-
-function writeStorage(key, value) {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-        console.warn('Storage error:', error);
-    }
-}
-
-let trades = readStorage(STORAGE.trades, []);
-let calculations = readStorage(STORAGE.calculations, []);
-
-let settings = {
-    price: num(readStorage(STORAGE.price, 0)),
-    ounce: num(readStorage(STORAGE.ounce, 0)),
-    dollar: num(readStorage(STORAGE.dollar, 0)),
-    tether: num(readStorage(STORAGE.tether, 0)),
-    wage: num(readStorage(STORAGE.wage, 0)),
-    profit: num(readStorage(STORAGE.profit, 0)),
-    tax: num(readStorage(STORAGE.tax, 0))
-};
-
-const DEFAULT_PERCENTS = {
-    wage: 10,
-    profit: 7,
-    tax: 10
-};
-
-if (!readStorage(STORAGE.defaultsApplied, false)) {
-    Object.keys(DEFAULT_PERCENTS).forEach(key => {
-        if (!settings[key]) {
-            settings[key] = DEFAULT_PERCENTS[key];
-            writeStorage(STORAGE[key], settings[key]);
-        }
-    });
-
-    writeStorage(STORAGE.defaultsApplied, true);
-}
-
-let priceMode = readStorage(STORAGE.priceMode, 'online');
-let priceUpdated = readStorage(STORAGE.priceUpdated, '');
-let priceFetchedAt = readStorage(STORAGE.priceFetched, '');
-let priceSource = readStorage(STORAGE.priceSource, 'manual');
-
-let marketData = readStorage(STORAGE.market, null) || {
-    extra: null,
-    daily: null
-};
-
-let lastSyncedPrice = settings.price;
-let currentCalculation = null;
-let priceRequestRunning = false;
-let priceRequestStartedAt = 0;
-let priceRequestId = 0;
-let priceRetryTimer = null;
-let priceTimer = null;
-let deferredInstallPrompt = null;
-let tsCalcMode = 'gram';
-
-/* =========================================
-   THEME (پیش‌فرض حالت روز)
-   ========================================= */
-
-let theme = readStorage(STORAGE.theme, 'light') === 'dark'
-    ? 'dark'
-    : 'light';
-
-function applyTheme(value) {
-    theme = value === 'dark' ? 'dark' : 'light';
-
-    document.documentElement.setAttribute('data-theme', theme);
-
-    const button = document.getElementById('theme-toggle');
-
-    if (button) {
-        button.textContent = theme === 'dark'
-            ? '☀ حالت روز'
-            : '☾ حالت شب';
-
-        button.setAttribute(
-            'aria-pressed',
-            theme === 'dark' ? 'true' : 'false'
-        );
-    }
-
-    document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'light' ? '#ffffff' : '#101112');
-}
-
-/* =========================================
-   GENERAL FUNCTIONS
-   ========================================= */
-
-function notify(message) {
-    alert(message);
-}
-
-function safeText(id, value) {
-    const el = $(id);
-    if (el) el.textContent = value;
-}
-
-function safeValue(id, value) {
-    const el = $(id);
-    if (el) el.value = value ?? '';
-}
-
-function safeHTML(id, value) {
-    const el = $(id);
-    if (el) el.innerHTML = value;
-}
-
-function saveAll() {
-    writeStorage(STORAGE.trades, trades);
-    writeStorage(STORAGE.calculations, calculations);
-
-    Object.keys(settings).forEach(key => {
-        writeStorage(STORAGE[key], settings[key]);
-    });
-
-    render();
-}
-
-function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    })[char]);
-}
-
-function formatDate() {
-    return new Date().toLocaleString('fa-IR');
-}
-
-function formatPriceDate(value) {
-    if (!value) return 'زمان دریافت مشخص نیست';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return 'زمان دریافت نامشخص';
-    }
-
-    return date.toLocaleString('fa-IR');
-}
-
-function formatClock(value) {
-    if (!value) return '';
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) return '';
-
-    return date.toLocaleTimeString('fa-IR');
-}
-
-// بررسی اینکه اختلاف زمان نرخ منبع با آخرین دریافت زیر ۱ ساعت باشد
-function isSourceTimeWithinOneHour() {
-    if (!priceUpdated || !priceFetchedAt) return false;
-
-    const sourceMs = new Date(priceUpdated).getTime();
-    const fetchedMs = new Date(priceFetchedAt).getTime();
-
-    if (!Number.isFinite(sourceMs) || !Number.isFinite(fetchedMs)) {
-        return false;
-    }
-
-    return Math.abs(fetchedMs - sourceMs) < ONE_HOUR_MS;
-}
-
-function getBalance() {
-    return trades.reduce((sum, trade) => {
-        return sum + (
-            trade.type === 'buy'
-                ? num(trade.weight)
-                : -num(trade.weight)
-        );
-    }, 0);
-}
-
-function getTotalBuy() {
-    return trades
-        .filter(t => t.type === 'buy')
-        .reduce((sum, t) => sum + num(t.total), 0);
-}
-
-function getTotalSell() {
-    return trades
-        .filter(t => t.type === 'sell')
-        .reduce((sum, t) => sum + num(t.total), 0);
-}
-
-/* =========================================
-   CENTRAL GOLD PRICE SYSTEM
-   ========================================= */
-
-function getGoldPrice() {
-    return num(settings.price);
-}
-
-function savePriceData() {
-    writeStorage(STORAGE.price, settings.price);
-    writeStorage(STORAGE.ounce, settings.ounce);
-    writeStorage(STORAGE.dollar, settings.dollar);
-    writeStorage(STORAGE.tether, settings.tether);
-    writeStorage(STORAGE.priceUpdated, priceUpdated);
-    writeStorage(STORAGE.priceFetched, priceFetchedAt);
-    writeStorage(STORAGE.priceSource, priceSource);
-    writeStorage(STORAGE.priceMode, priceMode);
-}
-
-function syncPriceInputs(oldPrice, newPrice) {
-    const priceFields = [
-        'unit-price',
-        'buy-price',
-        'sell-price',
-        'exchange-price',
-        'ts-gram18-price'
-    ];
-
-    priceFields.forEach(id => {
-        const el = $(id);
-
-        if (!el) return;
-
-        const current = num(el.value);
-
-        const isEmpty = !el.value || current <= 0;
-
-        const matchesPrevious =
-            oldPrice > 0 &&
-            Math.abs(current - oldPrice) < 1;
-
-        if (isEmpty || matchesPrevious) {
-            el.value = newPrice;
-        }
-    });
-
-    updateTradeTotal();
-    updateCalculator();
-    updateTalasanjCalc();
-}
-
-/* =========================================
-   ONLINE PRICE FETCH
-   ========================================= */
-
-function scheduleRetry() {
-    if (priceRetryTimer) return;
-
-    priceRetryTimer = setTimeout(() => {
-        priceRetryTimer = null;
-        refreshPriceNow();
-    }, PRICE_RETRY_DELAY);
-}
-
-async function requestPriceFrom(url) {
-    const controller = new AbortController();
-
-    const timeoutId = setTimeout(() => {
-        controller.abort();
-    }, PRICE_FETCH_TIMEOUT);
-
-    try {
-        const separator = url.includes('?') ? '&' : '?';
-
-        const response = await fetch(
-            url + separator + 't=' + Date.now() + '&r=' + Math.random().toString(36).slice(2),
-            {
-                method: 'GET',
-                cache: 'no-store',
-                signal: controller.signal,
-                headers: {
-                    'Accept': 'application/json',
-                    'Cache-Control': 'no-cache'
-                }
-            }
-        );
-
-        if (!response.ok) {
-            throw new Error('HTTP ' + response.status);
-        }
-
-        const data = await response.json();
-
-        if (
-            data.success !== true ||
-            !Number.isFinite(Number(data.gram18)) ||
-            Number(data.gram18) <= 0
-        ) {
-            throw new Error('Invalid gold price data');
-        }
-
-        return data;
-
-    } finally {
-        clearTimeout(timeoutId);
-    }
-}
-
-function applyPriceData(data) {
-    const incoming = new Date(data.updatedAt).getTime();
-    const current = new Date(priceUpdated).getTime();
-
-    const isOlder =
-        priceSource === 'Talasanj' &&
-        Number.isFinite(incoming) &&
-        Number.isFinite(current) &&
-        incoming < current;
-
-    if (isOlder) {
-        render();
-
-        updatePriceStatus(
-            'آخرین نرخ در دسترس دریافت شد',
-            'success'
-        );
-
-        return false;
-    }
-
-    const normalizedExtra = data.extra || (
-        data.prices || data.forecast || data.market
-            ? {
-                prices: data.prices || marketData.extra?.prices || null,
-                forecast: data.forecast || marketData.extra?.forecast || null,
-                market: data.market || marketData.extra?.market || null
-            }
-            : null
-    );
-
-    if (normalizedExtra || data.daily) {
-        marketData = {
-            extra: normalizedExtra || marketData.extra,
-            daily: data.daily || marketData.daily
-        };
-
-        writeStorage(STORAGE.market, marketData);
-    }
-
-    priceFetchedAt = new Date().toISOString();
-
-    const oldPrice = settings.price;
-    const newPrice = Number(data.gram18);
-
-    settings.price = newPrice;
-    lastSyncedPrice = newPrice;
-
-    const newDollar = Number(data.usd);
-    if (Number.isFinite(newDollar) && newDollar > 0) {
-        settings.dollar = newDollar;
-    }
-
-    const newOunce = Number(data.ounce);
-    if (Number.isFinite(newOunce) && newOunce > 0) {
-        settings.ounce = newOunce;
-    }
-
-    const newTether = Number(data.tether);
-    if (Number.isFinite(newTether) && newTether > 0) {
-        settings.tether = newTether;
-    }
-
-    priceUpdated = data.updatedAt || new Date().toISOString();
-    priceSource = 'Talasanj';
-
-    savePriceData();
-    syncPriceInputs(oldPrice, newPrice);
-    render();
-
-    updatePriceStatus(
-        'هر چهار نرخ با موفقیت به‌روزرسانی شدند',
-        'success'
-    );
-
-    return true;
-}
-
-async function fetchOnlinePrice() {
-    if (priceMode !== 'online' || !navigator.onLine) {
-        return false;
-    }
-
-    if (
-        priceRequestRunning &&
-        Date.now() - priceRequestStartedAt <= PRICE_FETCH_TIMEOUT + 2000
-    ) {
-        return false;
-    }
-
-    const requestId = ++priceRequestId;
-
-    priceRequestRunning = true;
-    priceRequestStartedAt = Date.now();
-
-    updatePriceStatus('در حال دریافت قیمت‌ها...', 'loading');
-
-    let received = false;
-    let timedOut = false;
-
-    for (const source of PRICE_SOURCES) {
-        try {
-            const data = await requestPriceFrom(source.url);
-            applyPriceData(data);
-            received = true;
-            break;
-        } catch (error) {
-            if (error.name === 'AbortError') {
-                timedOut = true;
-            }
-
-            console.warn(
-                'Price source failed:',
-                source.name,
-                error
-            );
-        }
-    }
-
-    if (requestId === priceRequestId) {
-        priceRequestRunning = false;
-    }
-
-    if (!received) {
-        render();
-
-        updatePriceStatus(
-            timedOut
-                ? 'مهلت دریافت قیمت تمام شد؛ چند ثانیه دیگر دوباره تلاش می‌شود'
-                : settings.price > 0
-                    ? 'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند'
-                    : 'دریافت قیمت ناموفق بود؛ دوباره تلاش می‌شود',
-            'error'
-        );
-
-        scheduleRetry();
-
-        return false;
-    }
-
-    return true;
-}
-
-function refreshPriceNow() {
-    if (priceMode !== 'online' || !navigator.onLine) return;
-    if (document.visibilityState === 'hidden') return;
-    fetchOnlinePrice();
-}
-
-/* =========================================
-   PRICE STATUS
-   ========================================= */
-
-function updatePriceStatus(message, status) {
-    const el = $('price-update-time');
-
-    if (!el) return;
-
-    el.textContent = message;
-    el.dataset.status = status || '';
-}
-
-function setPriceMode(mode) {
-    const oldPrice = settings.price;
-
-    priceMode = mode;
-
-    writeStorage(STORAGE.priceMode, priceMode);
-
-    const input = $('setting-price');
-
-    if (input) {
-        input.readOnly = priceMode === 'online';
-    }
-
-    renderSettings();
-
-    if (mode === 'online') {
-        if (navigator.onLine) {
-            fetchOnlinePrice();
-        } else {
-            updatePriceStatus(
-                'قیمت بروز نیست؛ آخرین قیمت‌های ذخیره‌شده نمایش داده می‌شوند',
-                'error'
-            );
-        }
-    } else {
-        updatePriceStatus(
-            'حالت دستی فعال است؛ قیمت را وارد و ذخیره کنید',
-            'manual'
-        );
-    }
-
-    syncPriceInputs(oldPrice, settings.price);
-    renderDashboard();
-}
-
-function createPriceControls() {
-    const target = $('price-update-time');
-
-    if (!target || $('ag-price-controls')) return;
-
-    const box = document.createElement('div');
-
-    box.id = 'ag-price-controls';
-
-    box.style.cssText = `
-        display:flex;
-        flex-wrap:wrap;
-        align-items:center;
-        gap:10px;
-        margin-top:10px;
-    `;
-
-    box.innerHTML =
-        '<button type="button" id="ag-price-mode" class="mode-btn"></button>';
-
-    target.insertAdjacentElement('afterend', box);
-
-    $('ag-price-mode')?.addEventListener('click', () => {
-        setPriceMode(
-            priceMode === 'online' ? 'manual' : 'online'
-        );
-    });
-
-    updatePriceModeButton();
-}
-
-function updatePriceModeButton() {
-    const button = $('ag-price-mode');
-
-    if (!button) return;
-
-    button.textContent = priceMode === 'online'
-        ? 'حالت آنلاین فعال است • تغییر به دستی'
-        : 'حالت دستی فعال است • تغییر به آنلاین';
-}
-
-function startPriceUpdates() {
-    if (priceTimer) {
-        clearInterval(priceTimer);
-    }
-
-    if (priceMode !== 'online') return;
-
-    if (navigator.onLine) {
-        fetchOnlinePrice();
-    } else {
-        updatePriceStatus(
-            settings.price > 0
-                ? 'قیمت بروز نیست'
-                : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
-            'error'
-        );
-    }
-
-    priceTimer = setInterval(refreshPriceNow, PRICE_REFRESH_INTERVAL);
-}
-
-/* =========================================
-   NAVIGATION
-   ========================================= */
-
-function show(page) {
-    document.querySelectorAll('.page').forEach(element => {
-        element.classList.toggle('show', element.id === page);
-    });
-
-    document.querySelectorAll('.nav').forEach(element => {
-        element.classList.toggle(
-            'active',
-            element.dataset.page === page
-        );
-    });
-
-    document.body.classList.toggle('calc-page-active', page === 'calculator');
-
-    if (page === 'talasanj-calc') {
-        syncTalasanjCalcPrice(false);
-        updateTalasanjCalc();
-    }
-
-    const titles = {
-        dashboard: 'داشبورد',
-        trade: 'ثبت خرید و فروش',
-        'talasanj-calc': 'ماشین‌حساب',
-        history: 'تاریخچه معاملات',
-        calculator: 'حساب‌وکتاب طلافروشی',
-        portfolio: 'دارایی من',
-        settings: 'تنظیمات'
-    };
-
-    safeText('page-title', titles[page] || 'Araz Gold');
-}
-
-document.querySelectorAll('.nav[data-page]').forEach(button => {
-    button.addEventListener('click', () => show(button.dataset.page));
-});
-
-document.querySelectorAll('[data-go]').forEach(button => {
-    button.addEventListener('click', () => show(button.dataset.go));
-});
-
-/* =========================================
-   MARKET HELPERS
-   ========================================= */
-
-function priceExtra(key) {
-    const prices = marketData.extra?.prices;
-    if (!prices) return null;
-    if (key === 'tether' && !prices.tether && prices.usdt) {
-        return prices.usdt;
-    }
-    return prices[key] || null;
-}
-
-function currentValue(key) {
-    if (key === 'gram18') return settings.price;
-    if (key === 'usd') return settings.dollar;
-    if (key === 'ounce') return settings.ounce;
-    if (key === 'tether') return settings.tether;
-
-    return num(priceExtra(key)?.price);
-}
-
-function changeFor(key, current) {
-    const item = priceExtra(key);
-    const raw = item?.change_pct ?? item?.vs_usd_pct;
-
-    if (
-        raw !== undefined &&
-        raw !== null &&
-        Number.isFinite(Number(raw))
-    ) {
-        return Number(raw);
-    }
-
-    const now = num(current ?? item?.price);
-    const prevClose = num(item?.prev_close);
-
-    if (prevClose > 0 && now > 0) {
-        return ((now - prevClose) / prevClose) * 100;
-    }
-
-    const prev = num(marketData.daily?.prev?.[key]);
-
-    if (prev > 0 && now > 0) {
-        return ((now - prev) / prev) * 100;
-    }
-
-    return null;
-}
-
-function pctClass(value) {
-    if (!Number.isFinite(value)) return 'flat';
-
-    const rounded = Math.round(value * 10) / 10;
-
-    return rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
-}
-
-function fmtPct(value) {
-    const rounded = Math.round(value * 10) / 10;
-
-    const digits = new Intl.NumberFormat('fa-IR', {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1
-    }).format(Math.abs(rounded));
-
-    return (rounded > 0 ? '+' : rounded < 0 ? '−' : '') +
-        digits + '٪';
-}
-
-function setBadge(id, value) {
-    const el = $(id);
-
-    if (!el) return;
-
-    el.className = 'chg-badge ' + pctClass(value);
-
-    el.innerHTML =
-        '<em>امروز</em><b>' +
-        (Number.isFinite(value) ? fmtPct(value) : '—') +
-        '</b>';
-}
-
-function badgeHTML(value) {
-    return '<span class="chg-badge inline ' + pctClass(value) + '">' +
-        '<em>امروز</em><b>' +
-        (Number.isFinite(value) ? fmtPct(value) : '—') +
-        '</b></span>';
-}
-
-function setTone(id, value) {
-    const el = $(id);
-
-    if (!el) return;
-
-    el.classList.remove('up', 'down', 'flat');
-    el.classList.add(pctClass(value));
-}
-
-function paintRate(key, textId, badgeId, current, text) {
-    const change = changeFor(key, current);
-
-    safeText(textId, text);
-    setBadge(badgeId, change);
-    setTone(textId, change);
-}
-
-/* =========================================
-   DASHBOARD
-   ========================================= */
-
-function renderDashboard() {
-    const balance = getBalance();
-    const assetValue = balance * getGoldPrice();
-
-    safeText('gold-balance', decimal(balance) + ' گرم');
-
-    safeText(
-        'asset-value',
-        money(Math.max(0, assetValue)) + ' تومان'
-    );
-
-    safeText('trade-count', money(trades.length));
-
-    paintRate(
-        'gram18',
-        'hero-gold-price',
-        'gold-badge',
-        settings.price,
-        settings.price > 0
-            ? money(settings.price)
-            : 'در انتظار دریافت قیمت'
-    );
-
-    const gold = priceExtra('gram18');
-
-    safeText('gold-low', gold?.day_low > 0 ? money(gold.day_low) : '—');
-    safeText('gold-high', gold?.day_high > 0 ? money(gold.day_high) : '—');
-    safeText('gold-prev', gold?.prev_close > 0 ? money(gold.prev_close) : '—');
-
-    const withinOneHour = isSourceTimeWithinOneHour();
-    const isFresh = Boolean(
-        navigator.onLine &&
-        priceMode === 'online' &&
-        settings.price > 0 &&
-        withinOneHour
-    );
-
-    const heroStatusEl = $('hero-price-status');
-    if (heroStatusEl) {
-        heroStatusEl.textContent = priceMode === 'manual'
-            ? '● حالت ورود دستی قیمت'
-            : !navigator.onLine
-                ? '● قیمت بروز نیست'
-                : '';
-
-        heroStatusEl.style.color = (!navigator.onLine || priceMode === 'manual') ? 'var(--red)' : '';
-    }
-
-    const connStatusEl = $('connection-status');
-    const connWrapEl = document.querySelector('.connection-status');
-
-    if (connStatusEl) {
-        connStatusEl.textContent = (navigator.onLine && settings.price > 0)
-            ? '● متصل به اینترنت'
-            : '● قیمت بروز نیست';
-    }
-    if (connWrapEl) {
-        connWrapEl.classList.toggle('stale-price', !navigator.onLine || !(settings.price > 0));
-        connWrapEl.classList.toggle('offline', !navigator.onLine);
-    }
-
-    const updatedEl = $('hero-price-updated');
-    safeHTML(
-        'hero-price-updated',
-        priceUpdated
-            ? 'زمان نرخ منبع: ' +
-              escapeHtml(formatPriceDate(priceUpdated)) +
-              (priceFetchedAt
-                  ? '<br>آخرین دریافت: ' +
-                    escapeHtml(formatClock(priceFetchedAt))
-                  : '')
-            : 'هنوز قیمتی دریافت نشده است'
-    );
-
-    if (updatedEl) {
-        updatedEl.classList.toggle('updated-fresh', isFresh);
-        updatedEl.classList.toggle('updated-stale', !isFresh);
-    }
-
-    paintRate(
-        'ounce',
-        'hero-ounce-price',
-        'ounce-badge',
-        settings.ounce,
-        settings.ounce > 0 ? decimal2(settings.ounce) : 'ثبت نشده'
-    );
-
-    paintRate(
-        'usd',
-        'hero-dollar-price',
-        'dollar-badge',
-        settings.dollar,
-        settings.dollar > 0 ? money(settings.dollar) : 'ثبت نشده'
-    );
-
-    paintRate(
-        'tether',
-        'hero-tether-price',
-        'tether-badge',
-        settings.tether,
-        settings.tether > 0 ? money(settings.tether) : 'ثبت نشده'
-    );
-
-    const mazaneh = currentValue('mazaneh');
-
-    paintRate(
-        'mazaneh',
-        'hero-mazaneh-price',
-        'mazaneh-badge',
-        mazaneh,
-        mazaneh > 0 ? money(mazaneh) : 'ثبت نشده'
-    );
-
-    const coin = currentValue('coin_full');
-
-    paintRate(
-        'coin_full',
-        'hero-coin-price',
-        'coin-badge',
-        coin,
-        coin > 0 ? money(coin) : 'ثبت نشده'
-    );
-
-    safeText('profit', '—');
-
-    const rows = [...trades].reverse();
-
-    safeHTML(
-        'recent-list',
-        rows.length
-            ? rows.slice(0, 5).map(t => `
-                <div class="panel-head recent-row">
-                    <span>
-                        ${t.type === 'buy' ? 'خرید' : 'فروش'}
-                        • ${decimal(t.weight)} گرم
-                    </span>
-                    <b>${money(t.total)} تومان</b>
-                </div>
-            `).join('')
-            : 'هنوز معامله‌ای ثبت نشده است.'
-    );
-
-    renderMarketExtras();
-}
-
-/* =========================================
-   DASHBOARD: COINS, RATES, MARKET, SUGGESTION
-   ========================================= */
-
-const COIN_ITEMS = [
-    ['coin_full', 'سکه امامی (تمام)'],
-    ['coin_half', 'نیم سکه'],
-    ['coin_quarter', 'ربع سکه']
-];
-
-const RATE_ROWS = [
-    ['gram18', 'طلای ۱۸ عیار (هر گرم)', 'تومان'],
-    ['gram24', 'طلای ۲۴ عیار (هر گرم)', 'تومان'],
-    ['gram21', 'طلای ۲۱ عیار (هر گرم)', 'تومان'],
-    ['mazaneh', 'مظنه آبشده (هر مثقال)', 'تومان'],
-    ['usd', 'دلار تهران', 'تومان'],
-    ['tether', 'تتر', 'تومان'],
-    ['ounce', 'اونس جهانی طلا', 'دلار']
-];
-
-const NO_DATA_HTML =
-    '<div class="empty">هنوز داده‌ای دریافت نشده است.</div>';
-
-function renderCoins() {
-    const prices = marketData.extra?.prices;
-
-    if (!prices) {
-        safeHTML('coin-grid', NO_DATA_HTML);
-        return;
-    }
-
-    const html = COIN_ITEMS.map(item => {
-        const key = item[0];
-        const label = item[1];
-        const data = prices[key];
-
-        if (!data || !(Number(data.price) > 0)) return '';
-
-        const change = changeFor(key, data.price);
-        const bubble = Number(data.bubble_pct);
-        const goldValue = Number(data.gold_value);
-
-        return `
-            <div class="coin-card">
-                <span class="chg-badge ${pctClass(change)}">
-                    <em>امروز</em>
-                    <b>${Number.isFinite(change) ? fmtPct(change) : '—'}</b>
-                </span>
-                <small>${label}</small>
-                <strong class="val ${pctClass(change)}">
-                    ${money(data.price)}
-                </strong>
-                <div class="hero-price-info">تومان</div>
-                <div class="coin-meta">
-                    <span>حباب
-                        <b>${Number.isFinite(bubble)
-                            ? decimal2(bubble) + '٪'
-                            : '—'}</b>
-                    </span>
-                    <span>ارزش طلای سکه
-                        <b>${goldValue > 0 ? money(goldValue) : '—'}</b>
-                    </span>
-                </div>
+  </script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+<aside class="sidebar">
+
+    <!-- لوگو و نام برنامه -->
+    <div class="brand">
+        <span class="gold">❖</span>
+        <div>
+          <b class="brand-title">Araz Gold</b>
+            <small>سامانه هوشمند معاملات طلا</small>
+        </div>
+    </div>
+
+
+
+    <!-- وضعیت اتصال -->
+<div class="connection-row">
+
+    <div class="connection-status">
+        <span id="connection-indicator"></span>
+        <span id="connection-status">در حال بررسی اتصال...</span>
+    </div>
+
+    <button type="button" id="theme-toggle" class="theme-toggle"
+            aria-label="تغییر حالت نمایش">
+        <span class="theme-icon">☾</span>
+        <span class="theme-label">حالت شب</span>
+    </button>
+
+</div>
+
+    <nav>
+
+      <button class="nav active" data-page="dashboard">
+        ▦ <span>داشبورد</span>
+      </button>
+
+      <button class="nav" data-page="calculator">
+        ▤ <span>حساب‌وکتاب طلافروشی</span>
+      </button>
+
+      <button class="nav" data-page="trade">
+        ⇄ <span>ثبت خرید و فروش</span>
+      </button>
+
+      <button class="nav" data-page="talasanj-calc">
+        ⊞ <span>ماشین‌حساب</span>
+      </button>
+
+      <button class="nav" data-page="history">
+        ◷ <span>تاریخچه معاملات</span>
+      </button>
+
+      <button class="nav" data-page="portfolio">
+        ◈ <span>دارایی و سود و زیان</span>
+      </button>
+
+      <button class="nav" data-page="settings">
+        ⚙ <span>تنظیمات و قیمت‌ها</span>
+      </button>
+
+    </nav>
+
+    <div class="sidebar-note">
+      ARAZ GOLD
+      <br>
+      <small>مدیریت هوشمند طلا</small>
+      <br>
+      <small id="offline-status">آماده استفاده آفلاین</small>
+    </div>
+
+  </aside>
+
+  <main>
+
+    <!-- داشبورد -->
+
+    <section id="dashboard" class="page show">
+
+      <div class="dash-head">
+        <div>
+          <h2>قیمت طلا امروز</h2>
+     
+        </div>
+
+        <a class="price-source talasanj-credit"
+           href="https://talasanj.info"
+           target="_blank"
+           rel="noopener noreferrer">قیمت‌ها از طلاسنج</a>
+      </div>
+
+      <!-- طلای ۱۸ عیار -->
+
+      <article class="gold-hero">
+
+        <span class="chg-badge flat" id="gold-badge">
+          <em>امروز</em><b>—</b>
+        </span>
+
+        <span class="hero-price-title">طلای ۱۸ عیار</span>
+
+        <strong class="val flat" id="hero-gold-price">در انتظار دریافت</strong>
+
+        <div class="hero-price-info">تومان / هر گرم</div>
+
+        <div class="hero-range">
+          <div>
+            <small>کمترین امروز</small>
+            <b id="gold-low">—</b>
+          </div>
+          <div>
+            <small>بیشترین امروز</small>
+            <b id="gold-high">—</b>
+          </div>
+          <div>
+            <small>پایانی دیروز</small>
+            <b id="gold-prev">—</b>
+          </div>
+        </div>
+
+        <div class="hero-price-updated" id="hero-price-updated">
+          هنوز قیمتی دریافت نشده است
+        </div>
+
+      </article>
+
+      <!-- سایر نرخ‌های اصلی -->
+
+      <div class="rate-grid">
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="ounce-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">اونس جهانی طلا</span>
+          <strong class="val flat" id="hero-ounce-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">دلار / هر اونس</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="dollar-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">دلار تهران</span>
+          <strong class="val flat" id="hero-dollar-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر دلار</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="tether-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">تتر</span>
+          <strong class="val flat" id="hero-tether-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر تتر</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="mazaneh-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">مظنه آبشده</span>
+          <strong class="val flat" id="hero-mazaneh-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان / هر مثقال</div>
+        </article>
+
+        <article class="rate-card">
+          <span class="chg-badge flat" id="coin-badge">
+            <em>امروز</em><b>—</b>
+          </span>
+          <span class="hero-price-title">سکه امامی</span>
+          <strong class="val flat" id="hero-coin-price">در انتظار دریافت</strong>
+          <div class="hero-price-info">تومان</div>
+        </article>
+
+      </div>
+
+      <!-- سکه، حباب، نرخ‌ها، وضعیت بازار و پیشنهاد امروز -->
+
+      <div class="extras">
+
+        <article class="panel suggest-panel">
+          <div class="panel-head">
+            <h3>پیشنهاد امروز</h3>
+            <a class="price-source talasanj-credit"
+               href="https://talasanj.info/پیش-بینی-قیمت-طلا"
+               target="_blank"
+               rel="noopener noreferrer">پیش‌بینی از طلاسنج</a>
+          </div>
+
+          <div id="today-suggestion">
+            <div class="empty">هنوز پیشنهادی دریافت نشده است.</div>
+          </div>
+
+          <p class="warning">
+            این پیشنهاد خروجی مدل طلاسنج است، نه توصیه مالی. احتمال‌ها از
+            داده‌های گذشته به دست آمده‌اند و آینده می‌تواند متفاوت باشد.
+            تصمیم خرید و فروش با خودت است.
+          </p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>سکه و حباب</h3>
+            <small class="muted">حباب: اختلاف قیمت بازار با ارزش طلای سکه</small>
+          </div>
+          <div id="coin-grid" class="coin-grid">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>جدول نرخ‌ها</h3>
+            <small class="muted">تغییر نسبت به دیروز</small>
+          </div>
+          <div id="other-rates" class="rate-rows">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <h3>وضعیت بازار</h3>
+            <small class="muted">به وقت تهران</small>
+          </div>
+          <div id="market-state" class="rate-rows">
+            <div class="empty">هنوز داده‌ای دریافت نشده است.</div>
+          </div>
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ثبت معامله -->
+
+    <section id="trade" class="page">
+
+      <article class="panel form-panel">
+
+        <h2>ثبت معامله جدید</h2>
+
+        <p class="muted">
+          ثبت خرید و فروش برای مدیریت دارایی شخصی
+        </p>
+
+        <form id="trade-form" class="form-grid">
+
+          <label>
+            نوع معامله
+
+            <select id="type">
+              <option value="buy">خرید</option>
+              <option value="sell">فروش</option>
+            </select>
+          </label>
+
+          <label>
+            بازار
+
+            <select id="market">
+              <option value="iran">ایران</option>
+              <option value="global">جهانی</option>
+            </select>
+          </label>
+
+          <label>
+            نوع طلا
+
+            <select id="kind">
+              <option value="18">طلای ۱۸ عیار</option>
+              <option value="24">طلای ۲۴ عیار</option>
+              <option value="mothghal">مثقال</option>
+              <option value="ounce">اونس</option>
+              <option value="coin">سکه</option>
+            </select>
+          </label>
+
+          <label>
+            وزن (گرم)
+
+            <input
+              id="weight"
+              type="number"
+              min="0.001"
+              step="0.001"
+              required
+              placeholder="مثلاً ۵٫۵"
+            >
+          </label>
+
+          <label>
+            قیمت هر گرم (تومان)
+
+            <input
+              id="unit-price"
+              type="number"
+              min="0"
+              required
+              placeholder="قیمت واحد"
+            >
+          </label>
+
+          <label>
+            کارمزد و هزینه (تومان)
+
+            <input
+              id="fee"
+              type="number"
+              min="0"
+              value="0"
+            >
+          </label>
+
+          <label class="wide">
+            توضیحات
+
+            <input
+              id="note"
+              maxlength="180"
+              placeholder="توضیحات معامله"
+            >
+          </label>
+
+          <div class="total wide">
+            <span>مبلغ نهایی</span>
+            <b id="trade-total">۰ تومان</b>
+          </div>
+
+          <button class="primary wide" type="submit">
+            ثبت معامله
+          </button>
+
+        </form>
+
+      </article>
+
+      <div class="trade-extra">
+
+        <div class="grid stats">
+
+          <article class="stat">
+            <span>موجودی طلا</span>
+            <strong id="gold-balance">۰٫۰۰۰ گرم</strong>
+            <small>بر اساس معاملات ثبت‌شده</small>
+          </article>
+
+          <article class="stat">
+            <span>ارزش تقریبی دارایی</span>
+            <strong id="asset-value">۰ تومان</strong>
+            <small>بر اساس آخرین قیمت ذخیره‌شده</small>
+          </article>
+
+          <article class="stat">
+            <span>تعداد معاملات</span>
+            <strong id="trade-count">۰</strong>
+            <small>مجموع خرید و فروش</small>
+          </article>
+
+          <article class="stat">
+            <span>سود و زیان</span>
+            <strong id="profit">۰ تومان</strong>
+            <small>بر اساس اطلاعات ثبت‌شده</small>
+          </article>
+
+        </div>
+
+        <article class="panel">
+
+          <div class="panel-head">
+            <h3>آخرین معاملات</h3>
+
+            <button class="text-btn" data-go="history">
+              مشاهده همه
+            </button>
+          </div>
+
+          <div id="recent-list" class="empty">
+            هنوز معامله‌ای ثبت نشده است.
+          </div>
+
+        </article>
+
+      </div>
+
+    </section>
+
+    <!-- ماشین‌حساب -->
+
+    <section id="talasanj-calc" class="page">
+
+      <article class="panel form-panel ts-calc-panel">
+
+        <div class="panel-head">
+          <div>
+            <h2>ماشین‌حساب طلا</h2>
+            <p class="muted">
+              محاسبه قیمت طلا بر اساس گرم، مثقال، عیار، اجرت، سود فروشنده و مالیات
+            </p>
+          </div>
+
+          <a class="price-source talasanj-credit"
+             href="https://talasanj.info"
+             target="_blank"
+             rel="noopener noreferrer">قیمت‌ها از طلاسنج</a>
+        </div>
+
+        <div class="ts-tab-switch">
+          <button type="button" class="ts-tab-btn active" data-ts-tab="budget">
+            با پولم چقدر طلا می‌شود؟
+          </button>
+          <button type="button" class="ts-tab-btn" data-ts-tab="sell">
+            طلای من چقدر می‌ارزد؟
+          </button>
+          <button type="button" class="ts-tab-btn" data-ts-tab="new">
+            قیمت طلای نو (با اجرت)
+          </button>
+        </div>
+
+        <div class="ts-price-row">
+          <label>
+            قیمت پایه هر گرم ۱۸ عیار (تومان)
+            <input id="ts-gram18-price" type="number" min="0">
+          </label>
+          <button type="button" class="secondary" id="ts-use-live-price">
+            نرخ لحظه‌ای
+          </button>
+        </div>
+
+        <!-- تب ۱: با پولم چقدر طلا می‌شود؟ -->
+        <div class="ts-tab active" id="ts-tab-budget">
+          <div class="form-grid ts-grid">
+            <label class="wide">
+              چقدر پول دارید؟ (تومان)
+              <input id="ts-budget" type="text" inputmode="numeric"
+                     autocomplete="off" placeholder="مثلاً ۱۰۰٬۰۰۰٬۰۰۰">
+            </label>
+          </div>
+          <div class="ts-chips">
+            <button type="button" class="ts-chip" data-fill="ts-budget" data-value="10000000">۱۰ میلیون</button>
+            <button type="button" class="ts-chip" data-fill="ts-budget" data-value="50000000">۵۰ میلیون</button>
+            <button type="button" class="ts-chip" data-fill="ts-budget" data-value="100000000">۱۰۰ میلیون</button>
+            <button type="button" class="ts-chip" data-fill="ts-budget" data-value="500000000">۵۰۰ میلیون</button>
+          </div>
+          <small class="ts-hint" id="ts-budget-hint"></small>
+
+          <div class="form-grid ts-grid">
+            <label>
+              عیار طلا
+              <select id="ts-budget-purity">
+              <option value="750" selected>طلای ۱۸ عیار (۷۵۰)</option>
+              <option value="999">طلای ۲۴ عیار (۹۹۹)</option>
+              <option value="875">طلای ۲۱ عیار (۸۷۵)</option>
+              <option value="916">طلای ۲۲ عیار (۹۱۶)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <!-- تب ۲: طلای من چقدر می‌ارزد؟ -->
+        <div class="ts-tab" id="ts-tab-sell">
+          <div class="form-grid ts-grid">
+            <label>
+              وزن طلا (گرم)
+              <input id="ts-sell-weight" type="number" min="0" step="0.001"
+                     placeholder="مثلاً ۱۰">
+            </label>
+            <label>
+              عیار طلا
+              <select id="ts-sell-purity">
+              <option value="750" selected>طلای ۱۸ عیار (۷۵۰)</option>
+              <option value="999">طلای ۲۴ عیار (۹۹۹)</option>
+              <option value="875">طلای ۲۱ عیار (۸۷۵)</option>
+              <option value="916">طلای ۲۲ عیار (۹۱۶)</option>
+              </select>
+            </label>
+            <label>
+              کسر طلافروش از قیمت روز (%)
+              <input id="ts-sell-deduct" type="number" min="0" max="100"
+                     step="0.1" value="0">
+            </label>
+          </div>
+          <div class="ts-chips">
+            <button type="button" class="ts-chip" data-fill="ts-sell-weight" data-value="1">۱ گرم</button>
+            <button type="button" class="ts-chip" data-fill="ts-sell-weight" data-value="5">۵ گرم</button>
+            <button type="button" class="ts-chip" data-fill="ts-sell-weight" data-value="10">۱۰ گرم</button>
+            <button type="button" class="ts-chip" data-fill="ts-sell-weight" data-value="50">۵۰ گرم</button>
+          </div>
+          <small class="ts-hint">
+            طلافروش هنگام خرید از شما اجرت را پس نمی‌دهد و معمولاً کمی هم از قیمت روز کم می‌کند.
+          </small>
+
+          <div class="ts-summary-box">
+            <div class="ts-row">
+              <span>ارزش طلا به قیمت روز</span>
+              <b id="ts-sell-value">—</b>
             </div>
-        `;
-    }).join('');
+            <div class="ts-row">
+              <span>کسر طلافروش</span>
+              <b id="ts-sell-deduct-amount">—</b>
+            </div>
+            <div class="ts-row ts-total-row">
+              <span>مبلغ تقریبی دریافتی</span>
+              <b id="ts-sell-final">—</b>
+            </div>
+          </div>
+          <p class="muted ts-note" id="ts-sell-note">وزن را وارد کنید تا حساب کنیم.</p>
+        </div>
 
-    safeHTML('coin-grid', html || NO_DATA_HTML);
-}
+        <!-- درصدهای مشترک تب ۱ و تب ۳ -->
+        <div id="ts-percents">
+          <div class="form-grid ts-grid">
 
-function renderRateRows() {
-    if (!marketData.extra?.prices && !(settings.price > 0)) {
-        safeHTML('other-rates', NO_DATA_HTML);
-        return;
-    }
+            <label>
+              اجرت ساخت (%)
+              <input id="ts-wage-pct" type="number" min="0" max="100" step="0.1" value="10">
+            </label>
 
-    safeHTML(
-        'other-rates',
-        RATE_ROWS.map(item => {
-            const key = item[0];
-            const label = item[1];
-            const unit = item[2];
+            <label>
+              سود فروشنده (%)
+              <input id="ts-profit-pct" type="number" min="0" max="100" step="0.1" value="7">
+            </label>
 
-            const value = currentValue(key);
-            const change = changeFor(key, value);
+            <label>
+              مالیات ارزش افزوده (%)
+              <input id="ts-tax-pct" type="number" min="0" max="100" step="0.1" value="10">
+            </label>
 
-            const text = value > 0
-                ? (key === 'ounce' ? decimal2(value) : money(value)) +
-                  ' ' + unit
-                : 'ثبت نشده';
+          </div>
+          <small class="ts-hint">
+            برای آبشده معمولاً اجرت صفر است. برای زیورآلات بین ۷ تا ۲۰ درصد.
+            مالیات فقط روی اجرت و سود فروشنده حساب می‌شود، نه روی خود طلا.
+          </small>
+        </div>
 
-            return `
-                <div class="rate-row">
-                    <span>${label}</span>
-                    <strong class="val ${pctClass(change)}">${text}</strong>
-                    ${badgeHTML(change)}
-                </div>
-            `;
-        }).join('')
-    );
-}
+        <!-- نتیجهٔ تب ۱ -->
+        <div class="ts-tab-result active" id="ts-result-budget">
+          <div class="ts-summary-box">
+            <div class="ts-row ts-total-row">
+              <span>وزن قابل خرید</span>
+              <b id="ts-budget-grams">—</b>
+            </div>
+            <div class="ts-row">
+              <span>معادل مثقال (آبشده)</span>
+              <b id="ts-budget-mesghal">—</b>
+            </div>
+            <div class="ts-row">
+              <span>ارزش طلای خام</span>
+              <b id="ts-budget-raw">—</b>
+            </div>
+            <div class="ts-row">
+              <span>اجرت، سود و مالیات</span>
+              <b id="ts-budget-extras">—</b>
+            </div>
+          </div>
+          <p class="muted ts-note" id="ts-budget-note">مبلغ را وارد کنید تا حساب کنیم.</p>
+        </div>
 
-function renderMarketState() {
-    const rows = marketData.extra?.market?.rows;
+        <!-- تب ۳: قیمت طلای نو (محاسبهٔ قبلی) -->
+        <div class="ts-tab" id="ts-tab-new">
 
-    const list = rows
-        ? Object.values(rows).filter(Boolean)
-        : [];
+          <div class="ts-mode-switch">
+            <button type="button" class="ts-mode-btn active" data-ts-mode="gram">
+              محاسبه بر اساس گرم و عیار
+            </button>
+            <button type="button" class="ts-mode-btn" data-ts-mode="mesghal">
+              محاسبه بر اساس مثقال (آبشده)
+            </button>
+          </div>
 
-    if (!list.length) {
-        safeHTML('market-state', NO_DATA_HTML);
-        return;
-    }
+          <div class="form-grid ts-grid">
 
-    safeHTML(
-        'market-state',
-        list.map(row => {
-            const raw = Number(row.move_pct);
+            <label id="ts-weight-label">
+              وزن طلا (گرم)
+              <input id="ts-weight" type="number" min="0" step="0.001" value="10">
+            </label>
 
-            const signed = !Number.isFinite(raw)
-                ? null
-                : row.direction === 'down'
-                    ? -Math.abs(raw)
-                    : row.direction === 'up'
-                        ? Math.abs(raw)
-                        : raw;
+            <label id="ts-purity-label">
+              عیار طلا
+              <select id="ts-purity">
+              <option value="750" selected>طلای ۱۸ عیار (۷۵۰)</option>
+              <option value="999">طلای ۲۴ عیار (۹۹۹)</option>
+              <option value="875">طلای ۲۱ عیار (۸۷۵)</option>
+              <option value="916">طلای ۲۲ عیار (۹۱۶)</option>
+              </select>
+            </label>
 
-            return `
-                <div class="rate-row">
-                    <span>${escapeHtml(row.name_fa || '')}</span>
-                    <strong class="val ${pctClass(signed)}">
-                        ${escapeHtml(row.label_fa || '—')}
-                    </strong>
-                    <span class="chg-badge inline ${pctClass(signed)}">
-                        <b>${Number.isFinite(signed) ? fmtPct(signed) : '—'}</b>
-                    </span>
-                </div>
-            `;
-        }).join('')
-    );
-}
+          </div>
 
-function renderSuggestion() {
-    const forecast = marketData.extra?.forecast;
+          <div class="ts-summary-box">
+            <div class="ts-row">
+              <span>ارزش طلای خام</span>
+              <b id="ts-raw-amount">۰ تومان</b>
+            </div>
+            <div class="ts-row">
+              <span>مبلغ اجرت ساخت</span>
+              <b id="ts-wage-amount">۰ تومان</b>
+            </div>
+            <div class="ts-row">
+              <span>مبلغ سود فروشنده</span>
+              <b id="ts-profit-amount">۰ تومان</b>
+            </div>
+            <div class="ts-row">
+              <span>مبلغ مالیات</span>
+              <b id="ts-tax-amount">۰ تومان</b>
+            </div>
+            <div class="ts-row ts-total-row">
+              <span>مبلغ نهایی قابل پرداخت</span>
+              <b id="ts-final-amount">۰ تومان</b>
+            </div>
+          </div>
 
-    if (!forecast) {
-        safeHTML(
-            'today-suggestion',
-            '<div class="empty">هنوز پیشنهادی دریافت نشده است.</div>'
-        );
-        return;
-    }
+          <div class="ts-actions">
+            <button type="button" class="primary" id="ts-send-to-trade">
+              انتقال به فرم ثبت معامله
+            </button>
+          </div>
 
-    const tone = forecast.call === 'buy'
-        ? 'up'
-        : forecast.call === 'avoid'
-            ? 'down'
-            : 'flat';
+        </div>
 
-    const horizonNames = [
-        ['1d', 'فردا (۱ روز کاری)'],
-        ['3d', '۳ روز کاری بعد'],
-        ['5d', '۵ روز کاری بعد']
-    ];
+        <h3 class="ts-table-title">قیمت هر گرم طلا به تفکیک عیار</h3>
+        <div class="table-wrap">
+          <table class="ts-ayar-table">
+            <thead>
+              <tr><th>عیار</th><th>قیمت هر گرم</th></tr>
+            </thead>
+            <tbody id="ts-ayar-body"></tbody>
+          </table>
+        </div>
+        <p class="muted ts-note">
+          قیمت هر عیار به نسبت خلوص آن از قیمت طلای ۱۸ عیار حساب شده است.
+        </p>
 
-    const tableRows = horizonNames
-        .filter(item => forecast.horizons?.[item[0]])
-        .map(item => {
-            const h = forecast.horizons[item[0]];
-            const pUp = Number(h.p_up);
-            const likely = Array.isArray(h.likely) ? h.likely : [];
+      </article>
 
-            return `
-                <tr>
-                    <td>${item[1]}</td>
-                    <td>${Number.isFinite(pUp)
-                        ? money(Math.round(pUp * 100)) + '٪'
-                        : '—'}</td>
-                    <td>${likely.length === 2
-                        ? money(likely[0]) + ' تا ' + money(likely[1])
-                        : '—'}</td>
-                </tr>
-            `;
-        }).join('');
+    </section>
 
-    const analogs = forecast.analogs;
+    <!-- تاریخچه -->
 
-    const analogText = analogs && Number.isFinite(Number(analogs.up_share))
-        ? 'در ' + money(analogs.days) +
-          ' وضعیت مشابه گذشته، در ' +
-          money(Math.round(Number(analogs.up_share) * 100)) +
-          '٪ موارد قیمت ۵ روز بعد بالاتر بوده است.'
-        : '';
+    <section id="history" class="page">
 
-    safeHTML(
-        'today-suggestion',
-        `
-            <div class="suggest-main ${tone}">
-                <small>نظر مدل طلای آراز</small>
-                <strong class="val ${tone}">
-                    ${escapeHtml(forecast.call_fa || '—')}
-                </strong>
-                <span>${escapeHtml(forecast.verdict_fa || '')}</span>
+      <article class="panel">
+
+        <div class="panel-head">
+          <h2>تاریخچه معاملات</h2>
+
+          <button class="danger-outline" id="clear-trades">
+            پاک‌کردن داده‌ها
+          </button>
+        </div>
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>تاریخ</th>
+                <th>نوع</th>
+                <th>بازار</th>
+                <th>وزن</th>
+                <th>قیمت واحد</th>
+                <th>مبلغ</th>
+                <th>توضیحات</th>
+              </tr>
+            </thead>
+
+            <tbody id="history-body">
+              <tr>
+                <td colspan="7" class="empty">
+                  هنوز معامله‌ای ثبت نشده است.
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- حساب‌وکتاب طلافروشی -->
+
+    <section id="calculator" class="page">
+
+      <article class="panel form-panel calc-light">
+
+        <h2>حساب‌وکتاب طلافروشی</h2>
+
+        <p class="muted">
+          محاسبه سریع خرید، فروش و تعویض طلا برای بررسی حساب طلافروش
+        </p>
+
+        <div class="calc-top">
+
+          <div class="calculator-tabs">
+
+            <button class="calc-tab active" data-calc="buy" type="button">
+              خرید طلا
+            </button>
+
+            <button class="calc-tab" data-calc="sell" type="button">
+              فروش طلا
+            </button>
+
+            <button class="calc-tab" data-calc="exchange" type="button">
+              تعویض طلا
+            </button>
+
+          </div>
+
+          <div class="calc-big">
+            <small id="calc-sticky-title">مبلغ نهایی خرید</small>
+            <b id="calc-sticky-amount">۰ تومان</b>
+          </div>
+
+        </div>
+
+        <div id="calc-buy" class="calc-section active">
+
+          <details class="calc-fold">
+            <summary>
+              <span class="fold-text">
+                <span class="fold-title">وزن، عیار، قیمت و هزینه اضافی</span>
+                <span class="fold-summary" id="buy-fold-summary">—</span>
+              </span>
+            </summary>
+
+            <div class="form-grid">
+
+              <label>
+                وزن طلا (گرم)
+                <input id="buy-weight" type="number" min="0" step="0.001" value="1">
+              </label>
+
+              <label>
+                عیار طلا
+                <select id="buy-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="buy-price" type="number" min="0">
+              </label>
+
+              <label>
+                هزینه اضافی (تومان)
+                <input id="buy-extra" type="number" min="0" value="0">
+              </label>
+
+            </div>
+          </details>
+
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">اجرت ساخت</span>
+              <input id="buy-wage" type="number" min="0" step="0.01" value="0">
             </div>
 
-            ${tableRows ? `
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>افق</th>
-                                <th>احتمال بالاتر بودن قیمت</th>
-                                <th>بازه محتمل هر گرم ۱۸ عیار (تومان)</th>
-                            </tr>
-                        </thead>
-                        <tbody>${tableRows}</tbody>
-                    </table>
-                </div>
-            ` : ''}
-
-            ${analogText
-                ? '<p class="muted">' + analogText + '</p>'
-                : ''}
-
-            <p class="muted">${escapeHtml(forecast.disclaimer_fa || '')}</p>
-        `
-    );
-}
-
-function renderMarketExtras() {
-    renderCoins();
-    renderRateRows();
-    renderMarketState();
-    renderSuggestion();
-}
-
-/* =========================================
-   HISTORY & PORTFOLIO & SETTINGS
-   ========================================= */
-
-function renderHistory() {
-    const rows = [...trades].reverse();
-
-    safeHTML(
-        'history-body',
-        rows.length
-            ? rows.map(t => `
-                <tr>
-                    <td>${escapeHtml(t.date)}</td>
-                    <td class="${t.type}">
-                        ${t.type === 'buy' ? 'خرید' : 'فروش'}
-                    </td>
-                    <td>
-                        ${t.market === 'iran' ? 'ایران' : 'جهانی'}
-                    </td>
-                    <td>${decimal(t.weight)} گرم</td>
-                    <td>${money(t.unit)} تومان</td>
-                    <td>${money(t.total)} تومان</td>
-                    <td>${escapeHtml(t.note || '—')}</td>
-                </tr>
-            `).join('')
-            : '<tr><td colspan="7" class="empty">هنوز معامله‌ای ثبت نشده است.</td></tr>'
-    );
-}
-
-function renderPortfolio() {
-    const balance = getBalance();
-
-    safeText('portfolio-weight', decimal(balance) + ' گرم');
-
-    safeText(
-        'portfolio-value',
-        money(Math.max(0, balance) * getGoldPrice()) + ' تومان'
-    );
-
-    safeText('portfolio-buy', money(getTotalBuy()) + ' تومان');
-    safeText('portfolio-sell', money(getTotalSell()) + ' تومان');
-}
-
-function setSettingPercent(id, value) {
-    const active = document.activeElement;
-
-    if (
-        active &&
-        (active.id === id || active.id === id + '-range')
-    ) {
-        return;
-    }
-
-    safeValue(id, sanitizeTwoDigits(clampPercent(value, MAX_TWO_DIGIT_PERCENT)) || '0');
-}
-
-function renderSettings() {
-    safeValue('setting-price', settings.price || '');
-    safeValue('setting-ounce', settings.ounce || '');
-    safeValue('setting-dollar', settings.dollar || '');
-    setSettingPercent('setting-wage', settings.wage || 0);
-    setSettingPercent('setting-profit', settings.profit || 0);
-    setSettingPercent('setting-tax', settings.tax || 0);
-
-    const priceInput = $('setting-price');
-
-    if (priceInput) {
-        priceInput.readOnly = priceMode === 'online';
-    }
-
-    if (priceMode === 'online') {
-        updatePriceStatus(
-            priceUpdated
-                ? 'آخرین دریافت: ' + formatPriceDate(priceUpdated)
-                : 'در انتظار دریافت قیمت آنلاین',
-            'success'
-        );
-    } else {
-        updatePriceStatus(
-            'حالت دستی فعال است',
-            'manual'
-        );
-    }
-
-    updatePriceModeButton();
-}
-
-function render() {
-    renderDashboard();
-    renderHistory();
-    renderPortfolio();
-    renderSettings();
-    refreshPercentSliders();
-}
-
-/* =========================================
-   TRADE FORM & CALCULATOR
-   ========================================= */
-
-function updateTradeTotal() {
-    const weight = num($('weight')?.value);
-    const unit = num($('unit-price')?.value);
-    const fee = num($('fee')?.value);
-
-    safeText(
-        'trade-total',
-        money(weight * unit + fee) + ' تومان'
-    );
-}
-
-['weight', 'unit-price', 'fee'].forEach(id => {
-    $(id)?.addEventListener('input', updateTradeTotal);
-});
-
-$('trade-form')?.addEventListener('submit', event => {
-    event.preventDefault();
-
-    const weight = num($('weight').value);
-    const unit = num($('unit-price').value);
-    const fee = num($('fee').value);
-    const type = $('type').value;
-
-    if (weight <= 0 || unit <= 0) {
-        return notify('وزن و قیمت باید بیشتر از صفر باشند.');
-    }
-
-    if (type === 'sell' && weight > getBalance()) {
-        return notify('موجودی ثبت‌شده برای این فروش کافی نیست.');
-    }
-
-    trades.push({
-        id: crypto.randomUUID
-            ? crypto.randomUUID()
-            : String(Date.now()),
-        date: formatDate(),
-        type,
-        market: $('market').value,
-        kind: $('kind').value,
-        weight,
-        unit,
-        fee,
-        total: weight * unit + fee,
-        note: $('note').value
-    });
-
-    saveAll();
-
-    event.target.reset();
-
-    safeValue('fee', 0);
-    safeValue('unit-price', getGoldPrice());
-
-    updateTradeTotal();
-    show('history');
-    notify('معامله با موفقیت ثبت شد.');
-});
-
-function syncTalasanjCalcPrice(force = false) {
-    const input = $('ts-gram18-price');
-    if (!input) return;
-
-    const livePrice = getGoldPrice();
-    if (livePrice > 0 && (force || !num(input.value))) {
-        input.value = livePrice;
-    }
-}
-
-function updateTalasanjCalc() {
-    const weightInput = num($('ts-weight')?.value);
-    const purity = num($('ts-purity')?.value || 750);
-    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
-    const wagePct = num($('ts-wage-pct')?.value);
-    const profitPct = num($('ts-profit-pct')?.value);
-    const taxPct = num($('ts-tax-pct')?.value);
-
-    const effectiveGrams18 = tsCalcMode === 'mesghal'
-        ? weightInput * 4.3318
-        : weightInput * (purity / 750);
-
-    const rawAmount = effectiveGrams18 * gram18Price;
-    const wageAmount = (rawAmount * wagePct) / 100;
-    const profitAmount = ((rawAmount + wageAmount) * profitPct) / 100;
-    const taxAmount = ((wageAmount + profitAmount) * taxPct) / 100;
-    const finalAmount = rawAmount + wageAmount + profitAmount + taxAmount;
-
-    safeText('ts-raw-amount', money(rawAmount) + ' تومان');
-    safeText('ts-wage-amount', money(wageAmount) + ' تومان');
-    safeText('ts-profit-amount', money(profitAmount) + ' تومان');
-    safeText('ts-tax-amount', money(taxAmount) + ' تومان');
-    safeText('ts-final-amount', money(finalAmount) + ' تومان');
-
-    updateTsBudget();
-    updateTsSell();
-    updateTsAyarTable();
-}
-
-/* ماشین‌حساب به سبک طلاسنج:
-   با پولم چقدر طلا می‌شود؟ / طلای من چقدر می‌ارزد؟ / جدول قیمت عیارها */
-
-const TS_AYAR_ROWS = [
-    ['طلای ۲۴ عیار (خالص)', 999 / 750],
-    ['طلای ۲۲ عیار', 916 / 750],
-    ['طلای ۲۱ عیار', 875 / 750],
-    ['طلای ۱۸ عیار', 1],
-    ['طلای ۱۷ عیار (آبشده)', 17 / 18]
-];
-
-function tsBasePrice() {
-    return num($('ts-gram18-price')?.value || getGoldPrice());
-}
-
-function updateTsBudget() {
-    const budget = num($('ts-budget')?.value);
-    const purity = num($('ts-budget-purity')?.value || 750);
-    const wage = num($('ts-wage-pct')?.value) / 100;
-    const profit = num($('ts-profit-pct')?.value) / 100;
-    const tax = num($('ts-tax-pct')?.value) / 100;
-    const pricePerGram = tsBasePrice() * (purity / 750);
-
-    safeText('ts-budget-hint', budget > 0 ? money(budget) + ' تومان' : '');
-
-    if (budget <= 0 || pricePerGram <= 0) {
-        ['ts-budget-grams', 'ts-budget-mesghal', 'ts-budget-raw', 'ts-budget-extras']
-            .forEach(id => safeText(id, '—'));
-        safeText('ts-budget-note', 'مبلغ را وارد کنید تا حساب کنیم.');
-        return;
-    }
-
-    // مبلغ کل = طلا × [(۱+اجرت)(۱+سود) + مالیات × (اجرت + (۱+اجرت) × سود)]
-    const factor = (1 + wage) * (1 + profit) +
-        tax * (wage + (1 + wage) * profit);
-
-    const rawAmount = budget / factor;
-    const grams = rawAmount / pricePerGram;
-    const mesghal = rawAmount / tsBasePrice() / 4.3318;
-
-    const purityLabel = $('ts-budget-purity')
-        ?.selectedOptions[0]?.textContent.trim() || 'طلا';
-
-    safeText('ts-budget-grams', decimal(grams) + ' گرم');
-    safeText('ts-budget-mesghal', decimal(mesghal) + ' مثقال');
-    safeText('ts-budget-raw', money(rawAmount) + ' تومان');
-    safeText('ts-budget-extras', money(budget - rawAmount) + ' تومان');
-    safeText(
-        'ts-budget-note',
-        'با ' + money(budget) + ' تومان حدود ' + decimal(grams) +
-        ' گرم ' + purityLabel + ' می‌توانید بخرید.'
-    );
-}
-
-function updateTsSell() {
-    const weight = num($('ts-sell-weight')?.value);
-    const purity = num($('ts-sell-purity')?.value || 750);
-    const deductPct = Math.min(100, Math.max(0, num($('ts-sell-deduct')?.value)));
-    const pricePerGram = tsBasePrice() * (purity / 750);
-
-    if (weight <= 0 || pricePerGram <= 0) {
-        ['ts-sell-value', 'ts-sell-deduct-amount', 'ts-sell-final']
-            .forEach(id => safeText(id, '—'));
-        safeText('ts-sell-note', 'وزن را وارد کنید تا حساب کنیم.');
-        return;
-    }
-
-    const value = weight * pricePerGram;
-    const deduct = value * deductPct / 100;
-    const final = value - deduct;
-
-    safeText('ts-sell-value', money(value) + ' تومان');
-    safeText('ts-sell-deduct-amount', money(deduct) + ' تومان');
-    safeText('ts-sell-final', money(final) + ' تومان');
-    safeText(
-        'ts-sell-note',
-        'طلای ' + decimal(weight) + ' گرمی شما حدود ' + money(final) +
-        ' تومان می‌ارزد. اجرت و سود و مالیاتی که موقع خرید داده‌اید برنمی‌گردد.'
-    );
-}
-
-function updateTsAyarTable() {
-    const body = $('ts-ayar-body');
-    if (!body) return;
-
-    const base = tsBasePrice();
-
-    body.innerHTML = base > 0
-        ? TS_AYAR_ROWS.map(([label, ratio]) =>
-            '<tr><td>' + label + '</td><td>' +
-            money(base * ratio) + ' تومان</td></tr>'
-        ).join('')
-        : '<tr><td colspan="2" class="empty">ابتدا قیمت پایه را وارد کنید.</td></tr>';
-}
-
-document.querySelectorAll('.ts-mode-btn[data-ts-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        tsCalcMode = btn.dataset.tsMode;
-
-        document.querySelectorAll('.ts-mode-btn').forEach(b => {
-            b.classList.toggle('active', b === btn);
-        });
-
-        const weightLabel = $('ts-weight-label');
-        const purityLabelEl = $('ts-purity-label');
-
-        if (tsCalcMode === 'mesghal') {
-            if (weightLabel?.firstChild) weightLabel.firstChild.textContent = 'مقدار (مثقال)';
-            if (purityLabelEl) purityLabelEl.style.display = 'none';
-        } else {
-            if (weightLabel?.firstChild) weightLabel.firstChild.textContent = 'وزن طلا (گرم)';
-            if (purityLabelEl) purityLabelEl.style.display = '';
-        }
-
-        updateTalasanjCalc();
-    });
-});
-
-[
-    'ts-weight',
-    'ts-purity',
-    'ts-gram18-price',
-    'ts-wage-pct',
-    'ts-profit-pct',
-    'ts-tax-pct'
-].forEach(id => {
-    $(id)?.addEventListener('input', updateTalasanjCalc);
-});
-
-$('ts-use-live-price')?.addEventListener('click', () => {
-    syncTalasanjCalcPrice(true);
-    updateTalasanjCalc();
-});
-
-$('ts-send-to-trade')?.addEventListener('click', () => {
-    const gram18Price = num($('ts-gram18-price')?.value || getGoldPrice());
-    const weightVal = num($('ts-weight')?.value);
-
-    if (weightVal > 0) safeValue('weight', weightVal);
-    if (gram18Price > 0) safeValue('unit-price', gram18Price);
-
-    updateTradeTotal();
-    show('trade');
-});
-
-function setTsTab(name) {
-    document.querySelectorAll('.ts-tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tsTab === name);
-    });
-
-    ['budget', 'sell', 'new'].forEach(key => {
-        $('ts-tab-' + key)?.classList.toggle('active', key === name);
-    });
-
-    $('ts-result-budget')?.classList.toggle('active', name === 'budget');
-
-    const percents = $('ts-percents');
-    if (percents) {
-        percents.style.display = name === 'sell' ? 'none' : '';
-    }
-
-    updateTalasanjCalc();
-}
-
-document.querySelectorAll('.ts-tab-btn[data-ts-tab]').forEach(btn => {
-    btn.addEventListener('click', () => setTsTab(btn.dataset.tsTab));
-});
-
-document.querySelectorAll('.ts-chip[data-fill]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const input = $(btn.dataset.fill);
-        if (!input) return;
-
-        input.value = btn.dataset.value;
-        updateTalasanjCalc();
-    });
-});
-
-[
-    'ts-budget',
-    'ts-budget-purity',
-    'ts-sell-weight',
-    'ts-sell-purity',
-    'ts-sell-deduct'
-].forEach(id => {
-    $(id)?.addEventListener('input', updateTalasanjCalc);
-    $(id)?.addEventListener('change', updateTalasanjCalc);
-});
-
-/* =========================================
-   GOLD CALCULATIONS
-   ========================================= */
-
-function purityPrice(price18, purity) {
-    return price18 * (num(purity) / 750);
-}
-
-function rawGoldValue(weight, purity, price18) {
-    return num(weight) * purityPrice(price18, price18 > 0 ? purity : 0);
-}
-
-function percentAmount(amount, percent) {
-    return amount * num(percent) / 100;
-}
-
-function calculateBuy() {
-    const weight = num($('buy-weight')?.value);
-    const purity = num($('buy-purity')?.value);
-    const price = num($('buy-price')?.value);
-    const wage = num($('buy-wage')?.value);
-    const profit = num($('buy-profit')?.value);
-    const tax = num($('buy-tax')?.value);
-    const extra = num($('buy-extra')?.value);
-
-    if (weight <= 0 || purity <= 0 || price <= 0) {
-        return {
-            total: 0,
-            amounts: null,
-            details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
-        };
-    }
-
-    const raw = rawGoldValue(weight, purity, price);
-    const wageAmount = percentAmount(raw, wage);
-    const profitAmount = percentAmount(raw + wageAmount, profit);
-    const taxAmount = percentAmount(wageAmount + profitAmount, tax);
-
-    const total = raw + wageAmount + profitAmount + taxAmount + extra;
-
-    return {
-        total,
-        amounts: {
-            wage: wageAmount,
-            profit: profitAmount,
-            tax: taxAmount
-        },
-        details: `
-            ارزش طلای خام: ${money(raw)} تومان
-            اجرت: ${money(wageAmount)} تومان
-            سود فروشنده: ${money(profitAmount)} تومان
-            مالیات: ${money(taxAmount)} تومان
-            هزینه اضافی: ${money(extra)} تومان
-        `
-    };
-}
-
-function calculateSell() {
-    const weight = num($('sell-weight')?.value);
-    const purity = num($('sell-purity')?.value);
-    const price = num($('sell-price')?.value);
-    const deduction = num($('sell-deduction')?.value);
-    const extra = num($('sell-extra')?.value);
-
-    if (weight <= 0 || purity <= 0 || price <= 0) {
-        return {
-            total: 0,
-            amounts: null,
-            details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
-        };
-    }
-
-    const raw = rawGoldValue(weight, purity, price);
-    const deductionAmount = percentAmount(raw, deduction);
-    const total = raw - deductionAmount - extra;
-
-    return {
-        total,
-        amounts: {
-            deduction: deductionAmount
-        },
-        details: `
-            ارزش طلای خام: ${money(raw)} تومان
-            کسورات: ${money(deductionAmount)} تومان
-            هزینه اضافی: ${money(extra)} تومان
-            مبلغ نهایی فروش: ${money(total)} تومان
-        `
-    };
-}
-
-function calculateExchange() {
-    const oldWeight = num($('old-weight')?.value);
-    const oldPurity = num($('old-purity')?.value);
-    const newWeight = num($('new-weight')?.value);
-    const newPurity = num($('new-purity')?.value);
-    const price = num($('exchange-price')?.value);
-    const wage = num($('exchange-wage')?.value);
-    const profit = num($('exchange-profit')?.value);
-    const tax = num($('exchange-tax')?.value);
-    const extra = num($('exchange-extra')?.value);
-
-    if (
-        oldWeight <= 0 ||
-        oldPurity <= 0 ||
-        newWeight <= 0 ||
-        newPurity <= 0 ||
-        price <= 0
-    ) {
-        return {
-            total: 0,
-            amounts: null,
-            details: 'لطفاً اطلاعات طلای قدیمی و جدید را کامل وارد کنید.'
-        };
-    }
-
-    const oldValue = rawGoldValue(oldWeight, oldPurity, price);
-    const newValue = rawGoldValue(newWeight, newPurity, price);
-
-    const wageAmount = percentAmount(newValue, wage);
-    const profitAmount = percentAmount(newValue + wageAmount, profit);
-    const taxAmount = percentAmount(wageAmount + profitAmount, tax);
-
-    const newTotal = newValue + wageAmount + profitAmount + taxAmount + extra;
-    const difference = newTotal - oldValue;
-
-    return {
-        total: difference,
-        amounts: {
-            wage: wageAmount,
-            profit: profitAmount,
-            tax: taxAmount
-        },
-        details: `
-            ارزش طلای قدیمی: ${money(oldValue)} تومان
-            ارزش طلای جدید: ${money(newValue)} تومان
-            اجرت: ${money(wageAmount)} تومان
-            سود فروشنده: ${money(profitAmount)} تومان
-            مالیات: ${money(taxAmount)} تومان
-            هزینه اضافی: ${money(extra)} تومان
-            مبلغ نهایی تعویض: ${money(difference)} تومان
-        `
-    };
-}
-
-function renderCalculationDetails(details) {
-    const lines = String(details || '')
-        .split('\n')
-        .map(line => line.trim())
-        .filter(Boolean);
-
-    safeHTML(
-        'calculator-details',
-        lines.map(line => {
-            const index = line.indexOf(':');
-
-            if (index === -1) {
-                return '<div class="detail-note">' +
-                    escapeHtml(line) +
-                    '</div>';
-            }
-
-            const label = line.slice(0, index).trim();
-            const value = line.slice(index + 1).trim();
-
-            return '<div class="detail-row"><span>' +
-                escapeHtml(label) +
-                '</span><b>' +
-                escapeHtml(value) +
-                '</b></div>';
-        }).join('')
-    );
-}
-
-function purityLabel(id) {
-    return $(id)?.selectedOptions?.[0]?.textContent?.trim() || '';
-}
-
-function updateFoldSummaries() {
-    const buyExtra = num($('buy-extra')?.value);
-    const sellExtra = num($('sell-extra')?.value);
-    const exchangeExtra = num($('exchange-extra')?.value);
-
-    safeText(
-        'buy-fold-summary',
-        decimal(num($('buy-weight')?.value)) + ' گرم • ' +
-        purityLabel('buy-purity') + ' • هر گرم ' +
-        money(num($('buy-price')?.value)) +
-        (buyExtra > 0 ? ' • هزینه اضافی ' + money(buyExtra) : '')
-    );
-
-    safeText(
-        'sell-fold-summary',
-        decimal(num($('sell-weight')?.value)) + ' گرم • ' +
-        purityLabel('sell-purity') + ' • هر گرم ' +
-        money(num($('sell-price')?.value)) +
-        (sellExtra > 0 ? ' • کسر هزینه ' + money(sellExtra) : '')
-    );
-
-    safeText(
-        'exchange-fold-summary',
-        'قدیمی: ' + decimal(num($('old-weight')?.value)) + ' گرم ' +
-        purityLabel('old-purity') + ' • جدید: ' +
-        decimal(num($('new-weight')?.value)) + ' گرم ' +
-        purityLabel('new-purity') + ' • هر گرم ' +
-        money(num($('exchange-price')?.value)) +
-        (exchangeExtra > 0 ? ' • هزینه ' + money(exchangeExtra) : '')
-    );
-}
-
-function updateCalculator() {
-    const results = {
-        buy: calculateBuy(),
-        sell: calculateSell(),
-        exchange: calculateExchange()
-    };
-
-    const active = document.querySelector('.calc-tab.active');
-    const type = active?.dataset.calc || 'buy';
-
-    const result = results[type] || results.buy;
-
-    currentCalculation = result;
-
-    const titles = {
-        buy: 'مبلغ نهایی خرید',
-        sell: 'مبلغ دریافتی فروش',
-        exchange: 'مابه‌التفاوت تعویض'
-    };
-
-    safeText('calc-sticky-title', titles[type]);
-    safeText('calc-sticky-amount', money(result.total) + ' تومان');
-
-    renderCalculationDetails(result.details);
-    updateFoldSummaries();
-    showPercentAmounts(results);
-    updateSellerComparison();
-}
-
-document.querySelectorAll('.calc-tab[data-calc]').forEach(tab => {
-    tab.addEventListener('click', () => {
-        const type = tab.dataset.calc;
-
-        document.querySelectorAll('.calc-tab').forEach(item => {
-            item.classList.toggle('active', item === tab);
-        });
-
-        document.querySelectorAll('.calc-section').forEach(section => {
-            section.classList.toggle(
-                'active',
-                section.id === 'calc-' + type
-            );
-
-            section.classList.toggle(
-                'show',
-                section.id === 'calc-' + type
-            );
-        });
-
-        updateCalculator();
-    });
-});
-
-const calculatorInputs = [
-    'buy-weight', 'buy-purity', 'buy-price',
-    'buy-wage', 'buy-profit', 'buy-tax', 'buy-extra',
-
-    'sell-weight', 'sell-purity', 'sell-price',
-    'sell-deduction', 'sell-extra',
-
-    'old-weight', 'old-purity', 'new-weight',
-    'new-purity', 'exchange-price', 'exchange-wage',
-    'exchange-profit', 'exchange-tax', 'exchange-extra'
-];
-
-calculatorInputs.forEach(id => {
-    $(id)?.addEventListener('input', updateCalculator);
-});
-
-function updateSellerComparison() {
-    const sellerAmount = num($('seller-amount')?.value);
-
-    const box = $('seller-difference')?.closest('.seller-diff');
-
-    if (box) box.classList.remove('bad', 'good');
-
-    if (sellerAmount <= 0 || !currentCalculation) {
-        safeText('seller-difference', '—');
-        safeText('seller-comparison', 'مبلغ طلافروش را وارد کنید.');
-        return;
-    }
-
-    const difference = sellerAmount - currentCalculation.total;
-
-    safeText(
-        'seller-difference',
-        money(Math.abs(difference)) + ' تومان'
-    );
-
-    let message;
-
-    if (difference > 0) {
-        message = 'مبلغ طلافروش بیشتر از محاسبه برنامه است.';
-        if (box) box.classList.add('bad');
-    } else if (difference < 0) {
-        message = 'مبلغ طلافروش کمتر از محاسبه برنامه است.';
-        if (box) box.classList.add('good');
-    } else {
-        message = 'مبلغ اعلامی با محاسبه برنامه برابر است.';
-    }
-
-    safeText('seller-comparison', message);
-}
-
-$('seller-amount')?.addEventListener('input', updateSellerComparison);
-
-$('save-calculation')?.addEventListener('click', () => {
-    if (!currentCalculation || currentCalculation.total <= 0) {
-        return notify('ابتدا یک محاسبه معتبر انجام دهید.');
-    }
-
-    const active = document.querySelector('.calc-tab.active');
-    const type = active?.dataset.calc || 'buy';
-
-    calculations.push({
-        date: formatDate(),
-        type,
-        total: currentCalculation.total,
-        details: currentCalculation.details,
-        sellerAmount: num($('seller-amount')?.value)
-    });
-
-    writeStorage(STORAGE.calculations, calculations);
-
-    notify('محاسبه ذخیره شد.');
-});
-
-/* =========================================
-   SETTINGS, BACKUP & CONNECTION
-   ========================================= */
-
-$('save-price')?.addEventListener('click', () => {
-    const oldPrice = settings.price;
-
-    if (priceMode === 'manual') {
-        const manualPrice = num($('setting-price')?.value);
-
-        if (manualPrice <= 0) {
-            return notify('قیمت دستی باید بیشتر از صفر باشد.');
-        }
-
-        settings.price = manualPrice;
-        priceUpdated = new Date().toISOString();
-        priceSource = 'manual';
-
-        lastSyncedPrice = manualPrice;
-    }
-
-    settings.ounce = num($('setting-ounce')?.value);
-    settings.dollar = num($('setting-dollar')?.value);
-    settings.wage = num($('setting-wage')?.value);
-    settings.profit = num($('setting-profit')?.value);
-    settings.tax = num($('setting-tax')?.value);
-
-    savePriceData();
-    saveAll();
-
-    applyDefaultPercents();
-    syncPriceInputs(oldPrice, settings.price);
-    renderDashboard();
-
-    notify(
-        priceMode === 'manual'
-            ? 'قیمت دستی و تنظیمات با موفقیت ذخیره شد.'
-            : 'تنظیمات ذخیره شد. قیمت‌های آنلاین در دریافت بعدی به‌روزرسانی می‌شوند.'
-    );
-});
-
-$('online-price')?.addEventListener('click', () => {
-    if (priceMode !== 'online') {
-        setPriceMode('online');
-    } else {
-        fetchOnlinePrice();
-    }
-});
-
-$('clear-trades')?.addEventListener('click', () => {
-    if (confirm('تمام معاملات این دستگاه پاک شوند؟')) {
-        trades = [];
-        saveAll();
-        notify('تاریخچه معاملات پاک شد.');
-    }
-});
-
-$('backup-data')?.addEventListener('click', () => {
-    const backup = {
-        app: 'Araz Gold',
-        version: 2,
-        date: new Date().toISOString(),
-        trades,
-        calculations,
-        settings,
-        priceMode,
-        priceUpdated,
-        priceSource
-    };
-
-    const blob = new Blob(
-        [JSON.stringify(backup, null, 2)],
-        { type: 'application/json' }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = 'Araz-Gold-Backup.json';
-    link.click();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-$('restore-data')?.addEventListener('change', async event => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    try {
-        const text = await file.text();
-        const backup = JSON.parse(text);
-
-        if (
-            backup.app !== 'Araz Gold' ||
-            !Array.isArray(backup.trades) ||
-            !backup.settings
-        ) {
-            throw new Error('Invalid backup');
-        }
-
-        if (!confirm('اطلاعات فعلی با نسخه پشتیبان جایگزین شود؟')) {
-            event.target.value = '';
-            return;
-        }
-
-        trades = backup.trades;
-
-        calculations = Array.isArray(backup.calculations)
-            ? backup.calculations
-            : [];
-
-        settings = {
-            ...settings,
-            ...backup.settings
-        };
-
-        if (
-            backup.priceMode === 'online' ||
-            backup.priceMode === 'manual'
-        ) {
-            priceMode = backup.priceMode;
-        }
-
-        priceUpdated = backup.priceUpdated || '';
-        priceSource = backup.priceSource || 'manual';
-
-        savePriceData();
-        saveAll();
-
-        applyDefaultPercents();
-        startPriceUpdates();
-
-        notify('اطلاعات با موفقیت بازیابی شد.');
-
-    } catch {
-        notify('فایل پشتیبان معتبر نیست.');
-    }
-
-    event.target.value = '';
-});
-
-function updateConnection() {
-    const online = navigator.onLine;
-    const hasPrice = settings.price > 0;
-
-    safeText(
-        'offline-status',
-        online ? '● متصل به اینترنت' : '● قیمت بروز نیست'
-    );
-
-    const statusText = $('connection-status');
-    const statusWrap = document.querySelector('.connection-status');
-
-    if (statusText) {
-        statusText.textContent = (online && hasPrice)
-            ? '● متصل به اینترنت'
-            : '● قیمت بروز نیست';
-    }
-
-    if (statusWrap) {
-        statusWrap.classList.toggle('stale-price', !online || !hasPrice);
-        statusWrap.classList.toggle('offline', !online);
-    }
-
-    if (!online) {
-        updatePriceStatus(
-            hasPrice
-                ? 'قیمت بروز نیست'
-                : 'بدون اینترنت و بدون قیمت ذخیره‌شده',
-            'error'
-        );
-
-        renderDashboard();
-
-    } else if (priceMode === 'online') {
-        fetchOnlinePrice();
-    }
-}
-
-window.addEventListener('online', updateConnection);
-window.addEventListener('offline', updateConnection);
-
-document.addEventListener('visibilitychange', refreshPriceNow);
-window.addEventListener('focus', refreshPriceNow);
-window.addEventListener('pageshow', refreshPriceNow);
-
-/* =========================================
-   PWA SERVICE WORKER & INSTALL BUTTON
-   ========================================= */
-
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js')
-            .catch(error => {
-                console.warn('Service Worker:', error);
-            });
-    });
-}
-
-window.addEventListener('beforeinstallprompt', event => {
-    event.preventDefault();
-    deferredInstallPrompt = event;
-
-    const fab = $('pwa-install-btn');
-    if (fab) fab.style.display = 'inline-flex';
-});
-
-$('pwa-install-btn')?.addEventListener('click', async () => {
-    if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        return;
-    }
-
-    notify('برای نصب برنامه روی صفحه گوشی، از منوی مرورگر گزینه "Add to Home Screen" را بزنید.');
-});
-
-/* =========================================
-   PERCENT CONTROLS
-   ========================================= */
-
-const PERCENT_FIELDS = [
-    'setting-wage', 'setting-profit', 'setting-tax'
-];
-
-const CALC_PERCENT_FIELDS = [
-    'buy-wage', 'buy-profit', 'buy-tax',
-    'sell-deduction',
-    'exchange-wage', 'exchange-profit', 'exchange-tax'
-];
-
-const PERCENT_AMOUNT_MAP = {
-    'buy-wage': ['buy', 'wage'],
-    'buy-profit': ['buy', 'profit'],
-    'buy-tax': ['buy', 'tax'],
-    'sell-deduction': ['sell', 'deduction'],
-    'exchange-wage': ['exchange', 'wage'],
-    'exchange-profit': ['exchange', 'profit'],
-    'exchange-tax': ['exchange', 'tax']
-};
-
-const PERCENT_DEFAULT_TARGETS = {
-    wage: ['buy-wage', 'exchange-wage'],
-    profit: ['buy-profit', 'exchange-profit'],
-    tax: ['buy-tax', 'exchange-tax']
-};
-
-const PERCENT_SLIDER_MAX = 20;
-const PERCENT_MANUAL_MAX = 99;
-const PERCENT_STEP = 0.1;
-const PERCENT_BUTTON_STEP = 0.5;
-
-function clampPercent(value, max) {
-    return Math.min(max, Math.max(0, num(value)));
-}
-
-function sanitizeTwoDigits(raw) {
-    const digitsOnly = String(raw ?? '').replace(/[^0-9]/g, '');
-    const limited = digitsOnly.slice(0, 2);
-    return limited === '' ? '' : String(Math.min(MAX_TWO_DIGIT_PERCENT, Number(limited)));
-}
-
-function attachSelectOnFocus(input) {
-    const selectAll = () => {
-        requestAnimationFrame(() => input.select());
-    };
-    input.addEventListener('focus', selectAll);
-    input.addEventListener('click', selectAll);
-}
-
-function createCircleStepButton(symbol, ariaLabel, onClick) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'step circle-step';
-    btn.textContent = symbol;
-    btn.setAttribute('aria-label', ariaLabel);
-    btn.addEventListener('click', onClick);
-    return btn;
-}
-
-function syncPercentSlider(id) {
-    const input = $(id);
-    const slider = $(id + '-range');
-
-    if (!input || !slider) return;
-
-    slider.value = clampPercent(input.value, PERCENT_SLIDER_MAX);
-}
-
-function refreshPercentSliders() {
-    PERCENT_FIELDS.forEach(syncPercentSlider);
-}
-
-function showPercentAmounts(results) {
-    Object.keys(PERCENT_AMOUNT_MAP).forEach(id => {
-        const el = $(id + '-amount');
-
-        if (!el) return;
-
-        const kind = PERCENT_AMOUNT_MAP[id][0];
-        const part = PERCENT_AMOUNT_MAP[id][1];
-        const amounts = results?.[kind]?.amounts;
-
-        el.textContent = amounts
-            ? 'مبلغ: ' + money(amounts[part]) + ' تومان'
-            : 'مبلغ: —';
-    });
-}
-
-function applyDefaultPercents() {
-    Object.keys(PERCENT_DEFAULT_TARGETS).forEach(key => {
-        PERCENT_DEFAULT_TARGETS[key].forEach(id => {
-            const el = $(id);
-
-            if (!el) return;
-
-            el.value = sanitizeTwoDigits(
-                clampPercent(settings[key], PERCENT_MANUAL_MAX)
-            ) || '0';
-
-            syncPercentSlider(id);
-        });
-    });
-
-    updateCalculator();
-}
-
-function setupPercentSliders() {
-    PERCENT_FIELDS.forEach(id => {
-        const input = $(id);
-
-        if (!input || input.dataset.percentReady) return;
-
-        input.dataset.percentReady = '1';
-
-        input.type = 'text';
-        input.inputMode = 'numeric';
-        input.maxLength = 2;
-        input.classList.add('percent-two-digit-input');
-        input.value = sanitizeTwoDigits(
-            clampPercent(input.value, PERCENT_MANUAL_MAX)
-        );
-        attachSelectOnFocus(input);
-
-        const slider = document.createElement('input');
-        slider.type = 'range';
-        slider.id = id + '-range';
-        slider.className = 'percent-range';
-        slider.min = 0;
-        slider.max = PERCENT_SLIDER_MAX;
-        slider.step = PERCENT_STEP;
-        slider.value = clampPercent(input.value, PERCENT_SLIDER_MAX);
-
-        const minus = createCircleStepButton('−', 'کاهش درصد', () => {
-            const next = Math.round((num(input.value) - PERCENT_BUTTON_STEP) * 10) / 10;
-            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-
-        const plus = createCircleStepButton('+', 'افزایش درصد', () => {
-            const next = Math.round((num(input.value) + PERCENT_BUTTON_STEP) * 10) / 10;
-            input.value = sanitizeTwoDigits(clampPercent(next, PERCENT_MANUAL_MAX)) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-
-        const control = document.createElement('div');
-        control.className = 'percent-control circle-percent-control';
-
-        const row = document.createElement('div');
-        row.className = 'percent-row circle-percent-row';
-
-        const box = document.createElement('div');
-        box.className = 'percent-number circle-percent-badge';
-
-        const sign = document.createElement('span');
-        sign.textContent = '٪';
-
-        input.replaceWith(control);
-
-        box.append(input, sign);
-        row.append(minus, box, plus, slider);
-        control.append(row);
-
-        slider.addEventListener('input', () => {
-            input.value = sanitizeTwoDigits(slider.value) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-
-        input.addEventListener('input', () => {
-            const cleaned = sanitizeTwoDigits(input.value);
-            if (input.value !== cleaned) {
-                input.value = cleaned;
-            }
-            syncPercentSlider(id);
-        });
-
-        input.addEventListener('blur', () => {
-            if (input.value === '') {
-                input.value = '0';
-            }
-            syncPercentSlider(id);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        });
-    });
-}
-
-function setupPercentSteppers() {
-    const allPercentInputs = [
-        ...CALC_PERCENT_FIELDS,
-        'ts-wage-pct',
-        'ts-profit-pct',
-        'ts-tax-pct'
-    ];
-
-    allPercentInputs.forEach(id => {
-        const input = $(id);
-
-        if (!input || input.dataset.percentReady) return;
-
-        input.dataset.percentReady = '1';
-
-        const title = input.parentElement
-            ?.querySelector('.tile-title')
-            ?.textContent
-            ?.trim();
-
-        if (title) input.setAttribute('aria-label', title);
-
-        input.type = 'text';
-        input.inputMode = 'numeric';
-        input.maxLength = 2;
-        input.classList.add('percent-two-digit-input');
-        input.value = sanitizeTwoDigits(
-            clampPercent(input.value, PERCENT_MANUAL_MAX)
-        );
-        attachSelectOnFocus(input);
-
-        const control = document.createElement('div');
-        control.className = 'percent-control circle-percent-control';
-
-        const stepper = document.createElement('div');
-        stepper.className = 'stepper circle-stepper';
-
-        const box = document.createElement('div');
-        box.className = 'percent-number circle-percent-badge';
-
-        const sign = document.createElement('span');
-        sign.textContent = '٪';
-
-        const nudge = delta => {
-            const current = num(input.value);
-            const next = Math.round((current + delta) * 10) / 10;
-            const clamped = clampPercent(next, PERCENT_MANUAL_MAX);
-            input.value = sanitizeTwoDigits(clamped) || '0';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-
-        const minus = createCircleStepButton('−', 'کاهش درصد', () => nudge(-PERCENT_BUTTON_STEP));
-        const plus = createCircleStepButton('+', 'افزایش درصد', () => nudge(PERCENT_BUTTON_STEP));
-
-        input.replaceWith(control);
-
-        box.append(input, sign);
-        const stepRow = document.createElement('div');
-        stepRow.className = 'step-row circle-step-row';
-        stepRow.append(minus, plus);
-
-        stepper.append(box, stepRow);
-        control.append(stepper);
-
-        if (PERCENT_AMOUNT_MAP[id]) {
-            const amount = document.createElement('div');
-            amount.id = id + '-amount';
-            amount.className = 'percent-amount';
-            amount.textContent = 'مبلغ: —';
-            control.append(amount);
-        }
-
-        const triggerCalcs = () => {
-            updateCalculator();
-            if (typeof updateTalasanjCalc === 'function') {
-                updateTalasanjCalc();
-            }
-        };
-
-        input.addEventListener('input', () => {
-            const cleaned = sanitizeTwoDigits(input.value);
-            if (input.value !== cleaned) {
-                input.value = cleaned;
-            }
-            triggerCalcs();
-        });
-
-        input.addEventListener('blur', () => {
-            if (input.value === '') {
-                input.value = '0';
-                triggerCalcs();
-            }
-        });
-    });
-}
-
-/* =========================================
-   START APPLICATION
-   ========================================= */
-
-applyTheme(theme);
-
-$('theme-toggle')?.addEventListener('click', () => {
-    applyTheme(theme === 'dark' ? 'light' : 'dark');
-    writeStorage(STORAGE.theme, theme);
-});
-
-setupPercentSliders();
-setupPercentSteppers();
-applyDefaultPercents();
-createPriceControls();
-
-render();
-
-updateTradeTotal();
-updateCalculator();
-syncTalasanjCalcPrice(true);
-updateTalasanjCalc();
-updateConnection();
-
-show('dashboard');
-
-syncPriceInputs(0, settings.price);
-startPriceUpdates();
+            <div class="tile">
+              <span class="tile-title">سود فروشنده</span>
+              <input id="buy-profit" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">مالیات</span>
+              <input id="buy-tax" type="number" min="0" step="0.01" value="0">
+            </div>
+
+          </div>
+
+        </div>
+
+        <div id="calc-sell" class="calc-section">
+
+          <details class="calc-fold">
+            <summary>
+              <span class="fold-text">
+                <span class="fold-title">وزن، عیار، قیمت و هزینه اضافی</span>
+                <span class="fold-summary" id="sell-fold-summary">—</span>
+              </span>
+            </summary>
+
+            <div class="form-grid">
+
+              <label>
+                وزن طلا (گرم)
+                <input id="sell-weight" type="number" min="0" step="0.001" value="1">
+              </label>
+
+              <label>
+                عیار طلا
+                <select id="sell-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="sell-price" type="number" min="0">
+              </label>
+
+              <label>
+                کسر هزینه دیگر (تومان)
+                <input id="sell-extra" type="number" min="0" value="0">
+              </label>
+
+            </div>
+          </details>
+
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">افت یا کسورات</span>
+              <input id="sell-deduction" type="number" min="0" step="0.01" value="0">
+            </div>
+
+          </div>
+
+        </div>
+
+        <div id="calc-exchange" class="calc-section">
+
+          <details class="calc-fold">
+            <summary>
+              <span class="fold-text">
+                <span class="fold-title">وزن، عیار، قیمت و هزینه اضافی</span>
+                <span class="fold-summary" id="exchange-fold-summary">—</span>
+              </span>
+            </summary>
+
+            <div class="form-grid">
+
+              <label>
+                وزن طلای قدیمی (گرم)
+                <input id="old-weight" type="number" min="0" step="0.001" value="1">
+              </label>
+
+              <label>
+                عیار طلای قدیمی
+                <select id="old-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+
+              <label>
+                وزن طلای جدید (گرم)
+                <input id="new-weight" type="number" min="0" step="0.001" value="1">
+              </label>
+
+              <label>
+                عیار طلای جدید
+                <select id="new-purity">
+                  <option value="750">۱۸ عیار</option>
+                  <option value="999">۲۴ عیار</option>
+                  <option value="875">۲۱ عیار</option>
+                  <option value="916">۲۲ عیار</option>
+                </select>
+              </label>
+
+              <label>
+                قیمت هر گرم طلای ۱۸ عیار (تومان)
+                <input id="exchange-price" type="number" min="0">
+              </label>
+
+              <label>
+                سایر هزینه‌ها (تومان)
+                <input id="exchange-extra" type="number" min="0" value="0">
+              </label>
+
+            </div>
+          </details>
+
+          <div class="tiles">
+
+            <div class="tile">
+              <span class="tile-title">اجرت طلای جدید</span>
+              <input id="exchange-wage" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">سود فروشنده</span>
+              <input id="exchange-profit" type="number" min="0" step="0.01" value="0">
+            </div>
+
+            <div class="tile">
+              <span class="tile-title">مالیات</span>
+              <input id="exchange-tax" type="number" min="0" step="0.01" value="0">
+            </div>
+
+          </div>
+
+        </div>
+
+        <div class="calc-details-box">
+          <h4>ریز محاسبه</h4>
+
+          <div id="calculator-details" class="calculator-details">
+            اطلاعات معامله را وارد کنید.
+          </div>
+        </div>
+
+        <button id="save-calculation" class="primary" type="button">
+          ذخیره محاسبه در سوابق
+        </button>
+
+        <div class="calc-bottom">
+
+          <label class="seller-field">
+            مبلغ اعلام‌شده توسط طلافروش (تومان)
+
+            <input
+              id="seller-amount"
+              type="number"
+              min="0"
+              placeholder="برای بررسی اختلاف وارد کنید"
+            >
+          </label>
+
+          <div class="seller-diff">
+            <span>اختلاف با محاسبه</span>
+            <b id="seller-difference">—</b>
+          </div>
+
+          <p id="seller-comparison">
+            مبلغ اعلامی را وارد کنید.
+          </p>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- دارایی -->
+
+    <section id="portfolio" class="page">
+
+      <article class="panel">
+
+        <h2>دارایی و سود و زیان</h2>
+
+        <p class="muted">
+          خلاصه وضعیت دارایی بر اساس معاملات ثبت‌شده
+        </p>
+
+        <div class="grid stats">
+
+          <article class="stat">
+            <span>موجودی خالص طلا</span>
+            <strong id="portfolio-weight">۰ گرم</strong>
+          </article>
+
+          <article class="stat">
+            <span>ارزش روز تقریبی</span>
+            <strong id="portfolio-value">۰ تومان</strong>
+          </article>
+
+          <article class="stat">
+            <span>مجموع خرید</span>
+            <strong id="portfolio-buy">۰ تومان</strong>
+          </article>
+
+          <article class="stat">
+            <span>مجموع فروش</span>
+            <strong id="portfolio-sell">۰ تومان</strong>
+          </article>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <!-- تنظیمات -->
+
+    <section id="settings" class="page">
+
+      <article class="panel form-panel">
+
+        <h2>تنظیمات قیمت و درصدها</h2>
+
+        <p class="muted">
+          قیمت‌ها و درصدها را آنلاین دریافت کنید یا به‌صورت دستی وارد کنید.
+        </p>
+
+        <div class="form-grid">
+          <label>
+            قیمت هر گرم طلای ۱۸ عیار (تومان)
+            <input id="setting-price" type="number" min="0">
+          </label>
+
+          <label>
+            قیمت اونس جهانی (دلار)
+            <input id="setting-ounce" type="number" min="0">
+          </label>
+
+          <label>
+            نرخ دلار (تومان)
+            <input id="setting-dollar" type="number" min="0">
+          </label>
+
+          <label>
+            اجرت پیش‌فرض (%)
+            <input id="setting-wage" type="number" min="0" step="0.01">
+          </label>
+
+          <label>
+            سود فروشنده پیش‌فرض (%)
+            <input id="setting-profit" type="number" min="0" step="0.01">
+          </label>
+
+          <label>
+            مالیات پیش‌فرض (%)
+            <input id="setting-tax" type="number" min="0" step="0.01">
+          </label>
+
+        </div>
+
+        <div class="form-grid">
+
+          <button id="save-price" class="primary" type="button">
+            ذخیره قیمت‌ها و درصدها
+          </button>
+
+          <button id="online-price" class="secondary" type="button">
+            به‌روزرسانی آنلاین
+          </button>
+
+        </div>
+
+        <p id="price-update-time" class="muted">
+          آخرین به‌روزرسانی: ثبت نشده
+        </p>
+
+        <p class="warning">
+          قیمت‌های دستی و آخرین نرخ ذخیره‌شده هنگام قطع اینترنت قابل استفاده هستند.
+        </p>
+
+      </article>
+
+      <article class="panel form-panel">
+
+        <h2>پشتیبان‌گیری و اطلاعات</h2>
+
+        <p class="muted">
+          امکان ذخیره و بازیابی اطلاعات معاملات
+        </p>
+
+        <button id="backup-data" class="secondary" type="button">
+          دریافت فایل پشتیبان
+        </button>
+
+        <label>
+          بازیابی فایل پشتیبان
+          <input id="restore-data" type="file" accept=".json">
+        </label>
+
+      </article>
+
+    </section>
+
+    <footer>
+      Araz Gold
+      • سامانه مدیریت معاملات طلا
+      • نسخه توسعه اولیه
+      <br>
+      <a
+        class="price-source talasanj-credit"
+        href="https://talasanj.info"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        قیمت‌ها از طلاسنج
+      </a>
+    </footer>
+
+  </main>
+
+  <button id="pwa-install-btn" class="pwa-fab" type="button" aria-label="نصب برنامه روی صفحه">
+    <span>📲</span>
+    <b>نصب برنامه</b>
+  </button>
+
+  <script src="./app.js?v=11"></script>
+
+</body>
+</html>
