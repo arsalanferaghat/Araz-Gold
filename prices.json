@@ -9,7 +9,7 @@
    "gram21": 30330155,
    "gram24": 34663035,
    "mazaneh": 112615000,
-   "ounce": 3782.3,
+   "ounce": 3782.23,
    "tether": 297606,
    "usd": 292500
   },
@@ -42,14 +42,14 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      25854063,
-      26252515
+      25854060,
+      26252511
      ],
      "p_up": 0.55,
-     "point": 26049930,
+     "point": 26049927,
      "range80": [
-      25524011,
-      26588758
+      25524008,
+      26588755
      ]
     },
     "3d": {
@@ -68,14 +68,14 @@
     "5d": {
      "business_days": 5,
      "likely": [
-      25675455,
-      26770867
+      25675451,
+      26770862
      ],
      "p_up": 0.63,
-     "point": 26326669,
+     "point": 26326664,
      "range80": [
-      25094549,
-      27493796
+      25094545,
+      27493791
      ]
     }
    },
@@ -89,14 +89,14 @@
      "1d": {
       "business_days": 1,
       "likely": [
-       291107,
+       291108,
        294548
       ],
       "p_up": 0.52,
       "point": 292724,
       "range80": [
        288978,
-       296954
+       296955
       ]
      },
      "3d": {
@@ -116,7 +116,7 @@
       "business_days": 5,
       "likely": [
        290455,
-       297412
+       297413
       ],
       "p_up": 0.57,
       "point": 294230,
@@ -236,14 +236,14 @@
    },
    "mazaneh_global": {
     "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
-    "premium_pct": -2.55,
-    "price": 115559222
+    "premium_pct": -2.54,
+    "price": 115550515
    },
    "ounce": {
-    "change_pct": 0.36,
+    "change_pct": 0.35,
     "market_open": true,
     "name_fa": "اونس جهانی طلا",
-    "price": 3782.52,
+    "price": 3782.23,
     "unit": "usd"
    },
    "usd": {
@@ -254,9 +254,9 @@
    },
    "usdt": {
     "name_fa": "تتر (USDT)",
-    "price": 297222,
+    "price": 297217,
     "sources": 1,
-    "updated_at": "2026-12-09T04:39:31.000Z",
+    "updated_at": "2026-12-09T04:48:31.000Z",
     "vs_usd_pct": 1.61
    }
   },
@@ -284,14 +284,14 @@
    "1d": {
     "business_days": 1,
     "likely": [
-     25854063,
-     26252515
+     25854060,
+     26252511
     ],
     "p_up": 0.55,
-    "point": 26049930,
+    "point": 26049927,
     "range80": [
-     25524011,
-     26588758
+     25524008,
+     26588755
     ]
    },
    "3d": {
@@ -310,14 +310,14 @@
    "5d": {
     "business_days": 5,
     "likely": [
-     25675455,
-     26770867
+     25675451,
+     26770862
     ],
     "p_up": 0.63,
-    "point": 26326669,
+    "point": 26326664,
     "range80": [
-     25094549,
-     27493796
+     25094545,
+     27493791
     ]
    }
   },
@@ -331,14 +331,14 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      291107,
+      291108,
       294548
      ],
      "p_up": 0.52,
      "point": 292724,
      "range80": [
       288978,
-      296954
+      296955
      ]
     },
     "3d": {
@@ -358,7 +358,7 @@
      "business_days": 5,
      "likely": [
       290455,
-      297412
+      297413
      ],
      "p_up": 0.57,
      "point": 294230,
@@ -421,7 +421,7 @@
   "updated_at": "2026-12-08T18:28:24.000Z"
  },
  "marketOpen": false,
- "ounce": 3782.3,
+ "ounce": 3782.23,
  "prices": {
   "coin_bahar": {
    "bubble_pct": 0.9,
@@ -489,13 +489,13 @@
   "mazaneh_global": {
    "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
    "premium_pct": -2.54,
-   "price": 115552348
+   "price": 115550515
   },
   "ounce": {
-   "change_pct": 0.36,
+   "change_pct": 0.35,
    "market_open": true,
    "name_fa": "اونس جهانی طلا",
-   "price": 3782.3,
+   "price": 3782.23,
    "unit": "usd"
   },
   "usd": {
@@ -506,25 +506,25 @@
   },
   "usdt": {
    "name_fa": "تتر (USDT)",
-   "price": 297224,
+   "price": 297217,
    "sources": 1,
-   "updated_at": "2026-12-09T04:38:31.000Z",
-   "vs_usd_pct": 1.62
+   "updated_at": "2026-12-09T04:48:31.000Z",
+   "vs_usd_pct": 1.61
   }
  },
  "sections": {
   "forecast": true,
   "market": true,
   "prices": true,
-  "tether": false
+  "tether": true
  },
  "source": "Talasanj",
  "sourceText": "قیمت‌ها از طلاسنج",
  "sourceUrl": "https://talasanj.info",
  "success": true,
- "tether": null,
- "tetherSource": null,
- "tetherSourceText": null,
+ "tether": 297606,
+ "tetherSource": "Nobitex",
+ "tetherSourceText": "قیمت تتر از نوبیتکس",
  "unit": "toman",
  "updatedAt": "2026-12-08T18:28:24.000Z",
  "usd": 292500
