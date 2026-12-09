@@ -168,7 +168,6 @@ function applyTheme(value) {
     const button = document.getElementById('theme-toggle');
 
     if (button) {
-        // در حالت شب آیکون خورشید (رفتن به روز) و در حالت روز آیکون ماه (رفتن به شب)
         button.innerHTML = theme === 'dark'
             ? THEME_ICON_SUN
             : THEME_ICON_MOON;
@@ -258,7 +257,6 @@ function formatClock(value) {
     return date.toLocaleTimeString('fa-IR');
 }
 
-// بررسی اینکه اختلاف زمان نرخ منبع با آخرین دریافت زیر ۱ ساعت باشد
 function isSourceTimeWithinOneHour() {
     if (!priceUpdated || !priceFetchedAt) return false;
 
@@ -294,6 +292,12 @@ function getTotalSell() {
         .reduce((sum, t) => sum + num(t.total), 0);
 }
 
+function getNetProfitLoss() {
+    if (!trades.length) return 0;
+    const currentAsset = Math.max(0, getBalance()) * getGoldPrice();
+    return (getTotalSell() + currentAsset) - getTotalBuy();
+}
+
 /* =========================================
    CENTRAL GOLD PRICE SYSTEM
    ========================================= */
@@ -302,8 +306,6 @@ function getGoldPrice() {
     return num(settings.price);
 }
 
-/* نرخ طلا در صفحه‌های غیر از داشبورد (در حالت آنلاین):
-   سه رقم آخر صفر می‌شود. داشبورد همان نرخ دقیق را نشان می‌دهد. */
 function floorToThousand(value) {
     const n = Number(value) || 0;
     return n > 0 ? Math.floor(n / 1000) * 1000 : n;
@@ -327,7 +329,6 @@ function savePriceData() {
 
 function syncPriceInputs(oldPrice, newPrice) {
     const priceFields = [
-        'unit-price',
         'buy-price',
         'sell-price',
         'exchange-price',
@@ -357,7 +358,6 @@ function syncPriceInputs(oldPrice, newPrice) {
         }
     });
 
-    updateTradeTotal();
     updateCalculator();
     updateTalasanjCalc();
 }
@@ -683,35 +683,36 @@ function startPriceUpdates() {
    ========================================= */
 
 function show(page) {
+    const targetPage = page === 'trade' ? 'calculator' : page;
+
     document.querySelectorAll('.page').forEach(element => {
-        element.classList.toggle('show', element.id === page);
+        element.classList.toggle('show', element.id === targetPage);
     });
 
     document.querySelectorAll('.nav').forEach(element => {
         element.classList.toggle(
             'active',
-            element.dataset.page === page
+            element.dataset.page === targetPage
         );
     });
 
-    document.body.classList.toggle('calc-page-active', page === 'calculator');
+    document.body.classList.toggle('calc-page-active', targetPage === 'calculator');
 
-    if (page === 'talasanj-calc') {
+    if (targetPage === 'talasanj-calc') {
         syncTalasanjCalcPrice(false);
         updateTalasanjCalc();
     }
 
     const titles = {
         dashboard: 'داشبورد',
-        trade: 'ثبت خرید و فروش',
         'talasanj-calc': 'ماشین‌حساب',
         history: 'تاریخچه معاملات',
-        calculator: 'حساب‌وکتاب طلافروشی',
+        calculator: 'محاسبه و معامله',
         portfolio: 'دارایی من',
         settings: 'تنظیمات'
     };
 
-    safeText('page-title', titles[page] || 'Araz Gold');
+    safeText('page-title', titles[targetPage] || 'Araz Gold');
 }
 
 document.querySelectorAll('.nav[data-page]').forEach(button => {
@@ -780,7 +781,6 @@ function pctClass(value) {
     return rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
 }
 
-/* علامت ٪ همیشه سمت چپ عدد دیده شود (مستقل از جهت متن اطراف) */
 function pctLeft(text) {
     return '\u2066٪' + text + '\u2069';
 }
@@ -793,7 +793,6 @@ function fmtPct(value) {
         maximumFractionDigits: 1
     }).format(Math.abs(rounded));
 
-    // بدون علامت + ؛ علامت ٪ سمت چپ عدد (فقط برای منفی، علامت − می‌ماند)
     return pctLeft(digits + (rounded < 0 ? '−' : ''));
 }
 
@@ -839,18 +838,6 @@ function paintRate(key, textId, badgeId, current, text) {
    ========================================= */
 
 function renderDashboard() {
-    const balance = getBalance();
-    const assetValue = balance * getGoldPrice();
-
-    safeText('gold-balance', decimal(balance) + ' گرم');
-
-    safeText(
-        'asset-value',
-        money(Math.max(0, assetValue)) + ' تومان'
-    );
-
-    safeText('trade-count', money(trades.length));
-
     paintRate(
         'gram18',
         'hero-gold-price',
@@ -959,25 +946,6 @@ function renderDashboard() {
         'coin-badge',
         coin,
         coin > 0 ? money(coin) : 'ثبت نشده'
-    );
-
-    safeText('profit', '—');
-
-    const rows = [...trades].reverse();
-
-    safeHTML(
-        'recent-list',
-        rows.length
-            ? rows.slice(0, 5).map(t => `
-                <div class="panel-head recent-row">
-                    <span>
-                        ${t.type === 'buy' ? 'خرید' : 'فروش'}
-                        • ${decimal(t.weight)} گرم
-                    </span>
-                    <b>${money(t.total)} تومان</b>
-                </div>
-            `).join('')
-            : 'هنوز معامله‌ای ثبت نشده است.'
     );
 
     renderMarketExtras();
@@ -1223,7 +1191,22 @@ function renderMarketExtras() {
    HISTORY & PORTFOLIO & SETTINGS
    ========================================= */
 
+function renderHistoryStats() {
+    const balance = getBalance();
+    const assetValue = Math.max(0, balance) * getGoldPrice();
+    const profitLoss = getNetProfitLoss();
+
+    safeText('gold-balance', decimal(balance) + ' گرم');
+    safeText('asset-value', moneyRounded(assetValue) + ' تومان');
+    safeText('trade-count', money(trades.length));
+
+    const sign = profitLoss > 0 ? '+' : profitLoss < 0 ? '−' : '';
+    safeText('profit', sign + moneyRounded(Math.abs(profitLoss)) + ' تومان');
+}
+
 function renderHistory() {
+    renderHistoryStats();
+
     const rows = [...trades].reverse();
 
     safeHTML(
@@ -1320,66 +1303,8 @@ function render() {
 }
 
 /* =========================================
-   TRADE FORM & CALCULATOR
+   TALASANJ CALCULATOR
    ========================================= */
-
-function updateTradeTotal() {
-    const weight = num($('weight')?.value);
-    const unit = num($('unit-price')?.value);
-    const fee = num($('fee')?.value);
-
-    safeText(
-        'trade-total',
-        moneyRounded(weight * unit + fee) + ' تومان'
-    );
-}
-
-['weight', 'unit-price', 'fee'].forEach(id => {
-    $(id)?.addEventListener('input', updateTradeTotal);
-});
-
-$('trade-form')?.addEventListener('submit', event => {
-    event.preventDefault();
-
-    const weight = num($('weight').value);
-    const unit = num($('unit-price').value);
-    const fee = num($('fee').value);
-    const type = $('type').value;
-
-    if (weight <= 0 || unit <= 0) {
-        return notify('وزن و قیمت باید بیشتر از صفر باشند.');
-    }
-
-    if (type === 'sell' && weight > getBalance()) {
-        return notify('موجودی ثبت‌شده برای این فروش کافی نیست.');
-    }
-
-    trades.push({
-        id: crypto.randomUUID
-            ? crypto.randomUUID()
-            : String(Date.now()),
-        date: formatDate(),
-        type,
-        market: $('market').value,
-        kind: $('kind').value,
-        weight,
-        unit,
-        fee,
-        total: weight * unit + fee,
-        note: $('note').value
-    });
-
-    saveAll();
-
-    event.target.reset();
-
-    safeValue('fee', 0);
-    safeValue('unit-price', getGoldPriceForInputs());
-
-    updateTradeTotal();
-    show('history');
-    notify('معامله با موفقیت ثبت شد.');
-});
 
 function syncTalasanjCalcPrice(force = false) {
     const input = $('ts-gram18-price');
@@ -1420,9 +1345,6 @@ function updateTalasanjCalc() {
     updateTsAyarTable();
 }
 
-/* ماشین‌حساب به سبک طلاسنج:
-   با پولم چقدر طلا می‌شود؟ / طلای من چقدر می‌ارزد؟ / جدول قیمت عیارها */
-
 const TS_AYAR_ROWS = [
     ['طلای ۲۴ عیار (خالص)', 999 / 750],
     ['طلای ۲۲ عیار', 916 / 750],
@@ -1452,7 +1374,6 @@ function updateTsBudget() {
         return;
     }
 
-    // مبلغ کل = طلا × [(۱+اجرت)(۱+سود) + مالیات × (اجرت + (۱+اجرت) × سود)]
     const factor = (1 + wage) * (1 + profit) +
         tax * (wage + (1 + wage) * profit);
 
@@ -1460,7 +1381,7 @@ function updateTsBudget() {
     const grams = rawAmount / pricePerGram;
     const mesghal = rawAmount / tsBasePrice() / 4.3318;
 
-    const purityLabel = $('ts-budget-purity')
+    const purityLabelText = $('ts-budget-purity')
         ?.selectedOptions[0]?.textContent.trim() || 'طلا';
 
     safeText('ts-budget-grams', decimal(grams) + ' گرم');
@@ -1470,7 +1391,7 @@ function updateTsBudget() {
     safeText(
         'ts-budget-note',
         'با ' + money(budget) + ' تومان حدود ' + decimal(grams) +
-        ' گرم ' + purityLabel + ' می‌توانید بخرید.'
+        ' گرم ' + purityLabelText + ' می‌توانید بخرید.'
     );
 }
 
@@ -1558,11 +1479,11 @@ $('ts-send-to-trade')?.addEventListener('click', () => {
     const gram18Price = num($('ts-gram18-price')?.value || getGoldPriceForInputs());
     const weightVal = num($('ts-weight')?.value);
 
-    if (weightVal > 0) safeValue('weight', weightVal);
-    if (gram18Price > 0) safeValue('unit-price', gram18Price);
+    if (weightVal > 0) safeValue('buy-weight', weightVal);
+    if (gram18Price > 0) safeValue('buy-price', gram18Price);
 
-    updateTradeTotal();
-    show('trade');
+    updateCalculator();
+    show('calculator');
 });
 
 function setTsTab(name) {
@@ -1600,7 +1521,7 @@ document.querySelectorAll('.ts-tab-btn[data-ts-tab]').forEach(btn => {
 });
 
 /* =========================================
-   GOLD CALCULATIONS
+   GOLD CALCULATIONS & DIRECT TRADE RECORDING
    ========================================= */
 
 function purityPrice(price18, purity) {
@@ -1627,6 +1548,8 @@ function calculateBuy() {
     if (weight <= 0 || purity <= 0 || price <= 0) {
         return {
             total: 0,
+            weight,
+            unit: purityPrice(price, purity),
             amounts: null,
             details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
         };
@@ -1641,6 +1564,8 @@ function calculateBuy() {
 
     return {
         total,
+        weight,
+        unit: purityPrice(price, purity),
         amounts: {
             wage: wageAmount,
             profit: profitAmount,
@@ -1666,6 +1591,8 @@ function calculateSell() {
     if (weight <= 0 || purity <= 0 || price <= 0) {
         return {
             total: 0,
+            weight,
+            unit: purityPrice(price, purity),
             amounts: null,
             details: 'لطفاً وزن، عیار و قیمت را وارد کنید.'
         };
@@ -1677,6 +1604,8 @@ function calculateSell() {
 
     return {
         total,
+        weight,
+        unit: purityPrice(price, purity),
         amounts: {
             deduction: deductionAmount
         },
@@ -1709,6 +1638,8 @@ function calculateExchange() {
     ) {
         return {
             total: 0,
+            weight: 0,
+            unit: purityPrice(price, newPurity),
             amounts: null,
             details: 'لطفاً اطلاعات طلای قدیمی و جدید را کامل وارد کنید.'
         };
@@ -1724,8 +1655,15 @@ function calculateExchange() {
     const newTotal = newValue + wageAmount + profitAmount + taxAmount + extra;
     const difference = newTotal - oldValue;
 
+    const oldEq18 = oldWeight * (oldPurity / 750);
+    const newEq18 = newWeight * (newPurity / 750);
+    const netWeightChange = newEq18 - oldEq18;
+
     return {
         total: difference,
+        weight: Math.abs(netWeightChange),
+        netWeightChange,
+        unit: price,
         amounts: {
             wage: wageAmount,
             profit: profitAmount,
@@ -1875,6 +1813,75 @@ const calculatorInputs = [
 
 calculatorInputs.forEach(id => {
     $(id)?.addEventListener('input', updateCalculator);
+});
+
+$('record-calc-trade')?.addEventListener('click', () => {
+    const active = document.querySelector('.calc-tab.active');
+    const mode = active?.dataset.calc || 'buy';
+
+    let tradeType = mode;
+    let weight = 0;
+    let unit = 0;
+    let total = 0;
+    let purityVal = '750';
+    let noteText = $('calc-trade-note')?.value.trim() || '';
+
+    if (mode === 'buy') {
+        const res = calculateBuy();
+        weight = res.weight;
+        unit = res.unit;
+        total = res.total;
+        purityVal = $('buy-purity')?.value || '750';
+    } else if (mode === 'sell') {
+        const res = calculateSell();
+        weight = res.weight;
+        unit = res.unit;
+        total = Math.max(0, res.total);
+        purityVal = $('sell-purity')?.value || '750';
+        if (weight > getBalance()) {
+            return notify('موجودی ثبت‌شده برای این فروش کافی نیست.');
+        }
+    } else if (mode === 'exchange') {
+        const res = calculateExchange();
+        if (!res.netWeightChange || Math.abs(res.netWeightChange) <= 0) {
+            return notify('وزن طلای قدیمی و جدید را به‌درستی وارد کنید.');
+        }
+        tradeType = res.netWeightChange >= 0 ? 'buy' : 'sell';
+        weight = Math.abs(res.netWeightChange);
+        unit = res.unit;
+        total = Math.abs(res.total);
+        purityVal = $('new-purity')?.value || '750';
+        if (tradeType === 'sell' && weight > getBalance()) {
+            return notify('موجودی ثبت‌شده برای این تعویض کافی نیست.');
+        }
+        noteText = noteText
+            ? 'تعویض طلا • ' + noteText
+            : 'تعویض طلا (' + decimal(num($('old-weight')?.value)) + ' گرم ← ' + decimal(num($('new-weight')?.value)) + ' گرم)';
+    }
+
+    if (weight <= 0 || unit <= 0) {
+        return notify('ابتدا وزن، عیار و قیمت معتبر وارد کنید.');
+    }
+
+    trades.push({
+        id: crypto.randomUUID
+            ? crypto.randomUUID()
+            : String(Date.now()),
+        date: formatDate(),
+        type: tradeType,
+        market: $('calc-trade-market')?.value || 'iran',
+        kind: purityVal,
+        weight,
+        unit,
+        fee: 0,
+        total,
+        note: noteText
+    });
+
+    saveAll();
+    safeValue('calc-trade-note', '');
+    show('history');
+    notify('معامله در تاریخچه ثبت شد.');
 });
 
 function updateSellerComparison() {
@@ -2458,7 +2465,6 @@ createPriceControls();
 
 render();
 
-updateTradeTotal();
 updateCalculator();
 syncTalasanjCalcPrice(true);
 updateTalasanjCalc();
