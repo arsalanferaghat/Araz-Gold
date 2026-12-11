@@ -2,14 +2,14 @@
  "daily": {
   "day": "2026-12-11",
   "last": {
-   "coin_full": 262000000,
-   "coin_half": 138000000,
-   "coin_quarter": 75000000,
-   "gram18": 25612909,
-   "gram21": 29881727,
-   "gram24": 34150546,
-   "mazaneh": 110950000,
-   "ounce": 3666.94,
+   "coin_full": 258500000,
+   "coin_half": 135550000,
+   "coin_quarter": 73050000,
+   "gram18": 25608292,
+   "gram21": 29876341,
+   "gram24": 34144390,
+   "mazaneh": 110930000,
+   "ounce": 3663.17,
    "tether": 298553,
    "usd": 293100
   },
@@ -32,7 +32,7 @@
    "advice_fa": "صبر",
    "analogs": {
     "days": 150,
-    "median_5d_pct": 0.88,
+    "median_5d_pct": 0.98,
     "up_share": 0.61
    },
    "call": "buy",
@@ -42,46 +42,46 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      25392230,
-      25930493
+      25393897,
+      25923499
      ],
      "p_up": 0.52,
-     "point": 25635764,
+     "point": 25631758,
      "range80": [
-      25099873,
-      26226501
+      25093082,
+      26219435
      ]
     },
     "3d": {
      "business_days": 3,
      "likely": [
-      25358224,
-      26127372
+      25352713,
+      26121700
      ],
      "p_up": 0.58,
-     "point": 25773024,
+     "point": 25768997,
      "range80": [
-      24943285,
-      26584674
+      24937861,
+      26578907
      ]
     },
     "5d": {
      "business_days": 5,
      "likely": [
-      25335909,
-      26450907
+      25333098,
+      26453432
      ],
      "p_up": 0.61,
-     "point": 25893095,
+     "point": 25886274,
      "range80": [
-      24679244,
-      27137321
+      24676515,
+      27134284
      ]
     }
    },
    "symbol": "gram18",
    "unit": "toman",
-   "updated_at": "2026-12-11T06:49:39.000Z",
+   "updated_at": "2026-12-11T07:00:04.000Z",
    "usd": {
     "direction": "flat",
     "direction_fa": "بدون جهت روشن",
@@ -89,40 +89,40 @@
      "1d": {
       "business_days": 1,
       "likely": [
-       291286,
-       295665
+       291378,
+       295761
       ],
       "p_up": 0.52,
-      "point": 293316,
+      "point": 293338,
       "range80": [
-       288774,
-       298346
+       288844,
+       298323
       ]
      },
      "3d": {
       "business_days": 3,
       "likely": [
-       291623,
-       297791
+       291645,
+       298003
       ],
       "p_up": 0.56,
-      "point": 294133,
+      "point": 294187,
       "range80": [
-       285261,
-       302071
+       285209,
+       302087
       ]
      },
      "5d": {
       "business_days": 5,
       "likely": [
        291411,
-       299966
+       299967
       ],
       "p_up": 0.6,
-      "point": 295357,
+      "point": 295383,
       "range80": [
        285652,
-       305605
+       305606
       ]
      }
     },
@@ -132,7 +132,7 @@
    "verdict_fa": "افت تند طلا؛ صبر کنید تا بازار آرام شود"
   },
   "market": {
-   "hottest": "today",
+   "hottest": null,
    "method": "https://talasanj.info/#market",
    "rows": {
     "days": {
@@ -150,19 +150,7 @@
      "window_days": 5
     },
     "hours": null,
-    "today": {
-     "direction": "down",
-     "from": "2026-12-11T05:35:00.000Z",
-     "key": "today",
-     "kind": "chop",
-     "label_fa": "خیلی پرنوسان",
-     "level": "veryhot",
-     "move_pct": -0.73,
-     "move_percentile": 73.11,
-     "name_fa": "امروز",
-     "to": "2026-12-11T06:50:24.446Z",
-     "volatility_percentile": 91.67
-    },
+    "today": null,
     "weeks": {
      "direction": "up",
      "from": "2026-11-20",
@@ -182,6 +170,12 @@
     "active": false,
     "causes": [
      {
+      "published_at": "2026-12-11T06:47:56.000Z",
+      "source": "news.sbs.co.kr",
+      "title": "IAEA Chief Calls Iran War 'Waste of Time,' Says It Failed to Impact Nuclear Program",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5TbDlONTV2MFJKQXp4SnRURUxQc3hzUHpPS3huYTltejdxTVg0U0h6WWNNZlkyNGtYaU1GNzJvbHZ5elFNcjVGbXB1bnJtYUNUVmNRTk8zdnZYQWdvZWk3ZGQ2NlRUdnZZeU1xOHJR?oc=5"
+     },
+     {
       "published_at": "2026-12-11T05:31:34.000Z",
       "source": "Arise News",
       "title": "Oil Prices Fall 2% After US Vote On Iran War And Netanyahu Ouster",
@@ -192,12 +186,6 @@
       "source": "خبرگزاری مهر",
       "title": "تصویب طرح چهارم مجلس نمایندگان آمریکا برای پایان جنگ علیه ایران",
       "url": "https://www.mehrnews.com/news/7039014/%D8%AA%D8%B5%D9%88%DB%8C%D8%A8-%D8%B7%D8%B1%D8%AD-%DA%86%D9%87%D8%A7%D8%B1%D9%85-%D9%85%D8%AC%D9%84%D8%B3-%D9%86%D9%85%D8%A7%DB%8C%D9%86%D8%AF%DA%AF%D8%A7%D9%86-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%A8%D8%B1%D8%A7%DB%8C-%D9%BE%D8%A7%DB%8C%D8%A7%D9%86-%D8%AC%D9%86%DA%AF-%D8%B9%D9%84%DB%8C%D9%87-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86"
-     },
-     {
-      "published_at": "2026-12-11T06:01:49.000Z",
-      "source": "Savage Minds | Substack",
-      "title": "China Condemns Iran Nuclear Strikes: US and European Policies Deepen the Diplomatic Deadlock",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1uTWVzNFRIWmlSMlZFY2RLc1d5dS1fVmgzUlg3VjB4UXAwLUY4RklPOVRWU0hwQkdCemY3eUNCRWRoRzhqdUFXZERRSDRPSDJuZ3hCVVZzaXRjSUFVTGQyR2RHSUhJVDV5NVBsN2w2aFN2Zw?oc=5"
      }
     ],
     "from": 112696000,
@@ -207,82 +195,82 @@
     "to": 110380000
    },
    "timezone": "Asia/Tehran",
-   "updated_at": "2026-12-11T06:49:39.000Z"
+   "updated_at": "2026-12-11T07:00:04.000Z"
   },
   "prices": {
    "coin_bahar": {
-    "bubble_pct": 3.21,
-    "gold_value": 249971748,
+    "bubble_pct": 3.23,
+    "gold_value": 249926688,
     "name_fa": "سکه بهار آزادی",
     "price": 258000000,
     "sources": 1,
     "updated_at": "2026-12-11T06:00:09.000Z"
    },
    "coin_full": {
-    "bubble_pct": 4.81,
-    "gold_value": 249971748,
+    "bubble_pct": 3.43,
+    "gold_value": 249926688,
     "name_fa": "سکه تمام",
-    "price": 262000000,
+    "price": 258500000,
     "sources": 1,
-    "updated_at": "2026-12-11T06:00:09.000Z"
+    "updated_at": "2026-12-11T07:00:03.000Z"
    },
    "coin_gerami": {
-    "bubble_pct": 19.19,
-    "gold_value": 31042846,
+    "bubble_pct": 19.21,
+    "gold_value": 31037250,
     "name_fa": "سکه گرمی",
     "price": 37000000,
     "sources": 1,
     "updated_at": "2026-12-11T06:00:09.000Z"
    },
    "coin_half": {
-    "bubble_pct": 10.41,
-    "gold_value": 124985874,
+    "bubble_pct": 8.47,
+    "gold_value": 124963344,
     "name_fa": "نیم سکه",
-    "price": 138000000,
+    "price": 135550000,
     "sources": 1,
-    "updated_at": "2026-12-11T06:00:09.000Z"
+    "updated_at": "2026-12-11T06:56:15.000Z"
    },
    "coin_quarter": {
-    "bubble_pct": 20.01,
-    "gold_value": 62492937,
+    "bubble_pct": 16.91,
+    "gold_value": 62481672,
     "name_fa": "ربع سکه",
-    "price": 75000000,
+    "price": 73050000,
     "sources": 1,
-    "updated_at": "2026-12-11T06:00:09.000Z"
+    "updated_at": "2026-12-11T06:56:14.000Z"
    },
    "gram18": {
-    "change_pct": -1.85,
-    "day_high": 25770811,
+    "change_pct": -1.87,
+    "day_high": 26015975,
     "day_low": 25481324,
     "name_fa": "طلای ۱۸ عیار، هر گرم",
     "prev_close": 26095388,
-    "price": 25612909
+    "price": 25608292
    },
    "gram21": {
-    "change_pct": -1.85,
+    "change_pct": -1.87,
     "name_fa": "طلای ۲۱ عیار، هر گرم",
-    "price": 29881727
+    "price": 29876341
    },
    "gram24": {
-    "change_pct": -1.85,
+    "change_pct": -1.87,
     "name_fa": "طلای ۲۴ عیار، هر گرم",
-    "price": 34150546
+    "price": 34144390
    },
    "mazaneh": {
-    "change_pct": -1.85,
+    "change_pct": -1.87,
     "name_fa": "مظنه آبشده، هر مثقال",
-    "price": 110950000
+    "price": 110930000
    },
    "mazaneh_global": {
     "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
-    "premium_pct": -1.17,
-    "price": 112257955
+    "premium_pct": -1.08,
+    "price": 112142542
    },
    "ounce": {
-    "change_pct": -1.48,
+    "change_pct": -1.59,
     "market_open": true,
     "name_fa": "اونس جهانی طلا",
-    "price": 3666.94,
+    "price": 3663.17,
     "unit": "usd"
    },
    "usd": {
@@ -293,20 +281,20 @@
    },
    "usdt": {
     "name_fa": "تتر (USDT)",
-    "price": 298074,
+    "price": 298086,
     "sources": 1,
-    "updated_at": "2026-12-11T06:49:32.000Z",
+    "updated_at": "2026-12-11T06:59:32.000Z",
     "vs_usd_pct": 1.7
    }
   },
-  "pricesUpdatedAt": "2026-12-11T06:49:39.000Z"
+  "pricesUpdatedAt": "2026-12-11T07:00:04.000Z"
  },
  "forecast": {
   "advice": "hold",
   "advice_fa": "صبر",
   "analogs": {
    "days": 150,
-   "median_5d_pct": 0.88,
+   "median_5d_pct": 0.98,
    "up_share": 0.61
   },
   "attribution": {
@@ -323,46 +311,46 @@
    "1d": {
     "business_days": 1,
     "likely": [
-     25392230,
-     25930493
+     25393897,
+     25923499
     ],
     "p_up": 0.52,
-    "point": 25635764,
+    "point": 25631758,
     "range80": [
-     25099873,
-     26226501
+     25093082,
+     26219435
     ]
    },
    "3d": {
     "business_days": 3,
     "likely": [
-     25358224,
-     26127372
+     25352713,
+     26121700
     ],
     "p_up": 0.58,
-    "point": 25773024,
+    "point": 25768997,
     "range80": [
-     24943285,
-     26584674
+     24937861,
+     26578907
     ]
    },
    "5d": {
     "business_days": 5,
     "likely": [
-     25335909,
-     26450907
+     25333098,
+     26453432
     ],
     "p_up": 0.61,
-    "point": 25893095,
+    "point": 25886274,
     "range80": [
-     24679244,
-     27137321
+     24676515,
+     27134284
     ]
    }
   },
   "symbol": "gram18",
   "unit": "toman",
-  "updated_at": "2026-12-11T06:49:39.000Z",
+  "updated_at": "2026-12-11T07:00:04.000Z",
   "usd": {
    "direction": "flat",
    "direction_fa": "بدون جهت روشن",
@@ -370,40 +358,40 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      291286,
-      295665
+      291378,
+      295761
      ],
      "p_up": 0.52,
-     "point": 293316,
+     "point": 293338,
      "range80": [
-      288774,
-      298346
+      288844,
+      298323
      ]
     },
     "3d": {
      "business_days": 3,
      "likely": [
-      291623,
-      297791
+      291645,
+      298003
      ],
      "p_up": 0.56,
-     "point": 294133,
+     "point": 294187,
      "range80": [
-      285261,
-      302071
+      285209,
+      302087
      ]
     },
     "5d": {
      "business_days": 5,
      "likely": [
       291411,
-      299966
+      299967
      ],
      "p_up": 0.6,
-     "point": 295357,
+     "point": 295383,
      "range80": [
       285652,
-      305605
+      305606
      ]
     }
    },
@@ -412,7 +400,7 @@
   },
   "verdict_fa": "افت تند طلا؛ صبر کنید تا بازار آرام شود"
  },
- "gram18": 25612909,
+ "gram18": 25608292,
  "market": {
   "attribution": {
    "required": true,
@@ -421,7 +409,7 @@
    "text": "قیمت‌ها از طلاسنج",
    "url": "https://talasanj.info"
   },
-  "hottest": "today",
+  "hottest": null,
   "method": "https://talasanj.info/#market",
   "rows": {
    "days": {
@@ -439,19 +427,7 @@
     "window_days": 5
    },
    "hours": null,
-   "today": {
-    "direction": "down",
-    "from": "2026-12-11T05:35:00.000Z",
-    "key": "today",
-    "kind": "chop",
-    "label_fa": "خیلی پرنوسان",
-    "level": "veryhot",
-    "move_pct": -0.73,
-    "move_percentile": 73.11,
-    "name_fa": "امروز",
-    "to": "2026-12-11T06:50:24.446Z",
-    "volatility_percentile": 91.67
-   },
+   "today": null,
    "weeks": {
     "direction": "up",
     "from": "2026-11-20",
@@ -471,6 +447,12 @@
    "active": false,
    "causes": [
     {
+     "published_at": "2026-12-11T06:47:56.000Z",
+     "source": "news.sbs.co.kr",
+     "title": "IAEA Chief Calls Iran War 'Waste of Time,' Says It Failed to Impact Nuclear Program",
+     "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5TbDlONTV2MFJKQXp4SnRURUxQc3hzUHpPS3huYTltejdxTVg0U0h6WWNNZlkyNGtYaU1GNzJvbHZ5elFNcjVGbXB1bnJtYUNUVmNRTk8zdnZYQWdvZWk3ZGQ2NlRUdnZZeU1xOHJR?oc=5"
+    },
+    {
      "published_at": "2026-12-11T05:31:34.000Z",
      "source": "Arise News",
      "title": "Oil Prices Fall 2% After US Vote On Iran War And Netanyahu Ouster",
@@ -481,12 +463,6 @@
      "source": "خبرگزاری مهر",
      "title": "تصویب طرح چهارم مجلس نمایندگان آمریکا برای پایان جنگ علیه ایران",
      "url": "https://www.mehrnews.com/news/7039014/%D8%AA%D8%B5%D9%88%DB%8C%D8%A8-%D8%B7%D8%B1%D8%AD-%DA%86%D9%87%D8%A7%D8%B1%D9%85-%D9%85%D8%AC%D9%84%D8%B3-%D9%86%D9%85%D8%A7%DB%8C%D9%86%D8%AF%DA%AF%D8%A7%D9%86-%D8%A2%D9%85%D8%B1%DB%8C%DA%A9%D8%A7-%D8%A8%D8%B1%D8%A7%DB%8C-%D9%BE%D8%A7%DB%8C%D8%A7%D9%86-%D8%AC%D9%86%DA%AF-%D8%B9%D9%84%DB%8C%D9%87-%D8%A7%DB%8C%D8%B1%D8%A7%D9%86"
-    },
-    {
-     "published_at": "2026-12-11T06:01:49.000Z",
-     "source": "Savage Minds | Substack",
-     "title": "China Condemns Iran Nuclear Strikes: US and European Policies Deepen the Diplomatic Deadlock",
-     "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1uTWVzNFRIWmlSMlZFY2RLc1d5dS1fVmgzUlg3VjB4UXAwLUY4RklPOVRWU0hwQkdCemY3eUNCRWRoRzhqdUFXZERRSDRPSDJuZ3hCVVZzaXRjSUFVTGQyR2RHSUhJVDV5NVBsN2w2aFN2Zw?oc=5"
     }
    ],
    "from": 112696000,
@@ -496,84 +472,84 @@
    "to": 110380000
   },
   "timezone": "Asia/Tehran",
-  "updated_at": "2026-12-11T06:49:39.000Z"
+  "updated_at": "2026-12-11T07:00:04.000Z"
  },
  "marketOpen": true,
- "ounce": 3666.94,
+ "ounce": 3663.17,
  "prices": {
   "coin_bahar": {
-   "bubble_pct": 3.21,
-   "gold_value": 249971748,
+   "bubble_pct": 3.23,
+   "gold_value": 249926688,
    "name_fa": "سکه بهار آزادی",
    "price": 258000000,
    "sources": 1,
    "updated_at": "2026-12-11T06:00:09.000Z"
   },
   "coin_full": {
-   "bubble_pct": 4.81,
-   "gold_value": 249971748,
+   "bubble_pct": 3.43,
+   "gold_value": 249926688,
    "name_fa": "سکه تمام",
-   "price": 262000000,
+   "price": 258500000,
    "sources": 1,
-   "updated_at": "2026-12-11T06:00:09.000Z"
+   "updated_at": "2026-12-11T07:00:03.000Z"
   },
   "coin_gerami": {
-   "bubble_pct": 19.19,
-   "gold_value": 31042846,
+   "bubble_pct": 19.21,
+   "gold_value": 31037250,
    "name_fa": "سکه گرمی",
    "price": 37000000,
    "sources": 1,
    "updated_at": "2026-12-11T06:00:09.000Z"
   },
   "coin_half": {
-   "bubble_pct": 10.41,
-   "gold_value": 124985874,
+   "bubble_pct": 8.47,
+   "gold_value": 124963344,
    "name_fa": "نیم سکه",
-   "price": 138000000,
+   "price": 135550000,
    "sources": 1,
-   "updated_at": "2026-12-11T06:00:09.000Z"
+   "updated_at": "2026-12-11T06:56:15.000Z"
   },
   "coin_quarter": {
-   "bubble_pct": 20.01,
-   "gold_value": 62492937,
+   "bubble_pct": 16.91,
+   "gold_value": 62481672,
    "name_fa": "ربع سکه",
-   "price": 75000000,
+   "price": 73050000,
    "sources": 1,
-   "updated_at": "2026-12-11T06:00:09.000Z"
+   "updated_at": "2026-12-11T06:56:14.000Z"
   },
   "gram18": {
-   "change_pct": -1.85,
-   "day_high": 25770811,
+   "change_pct": -1.87,
+   "day_high": 26015975,
    "day_low": 25481324,
    "name_fa": "طلای ۱۸ عیار، هر گرم",
    "prev_close": 26095388,
-   "price": 25612909
+   "price": 25608292
   },
   "gram21": {
-   "change_pct": -1.85,
+   "change_pct": -1.87,
    "name_fa": "طلای ۲۱ عیار، هر گرم",
-   "price": 29881727
+   "price": 29876341
   },
   "gram24": {
-   "change_pct": -1.85,
+   "change_pct": -1.87,
    "name_fa": "طلای ۲۴ عیار، هر گرم",
-   "price": 34150546
+   "price": 34144390
   },
   "mazaneh": {
-   "change_pct": -1.85,
+   "change_pct": -1.87,
    "name_fa": "مظنه آبشده، هر مثقال",
-   "price": 110950000
+   "price": 110930000
   },
   "mazaneh_global": {
    "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
-   "premium_pct": -1.17,
-   "price": 112257955
+   "premium_pct": -1.08,
+   "price": 112142542
   },
   "ounce": {
-   "change_pct": -1.48,
+   "change_pct": -1.59,
    "market_open": true,
    "name_fa": "اونس جهانی طلا",
-   "price": 3666.94,
+   "price": 3663.17,
    "unit": "usd"
   },
   "usd": {
@@ -584,9 +560,9 @@
   },
   "usdt": {
    "name_fa": "تتر (USDT)",
-   "price": 298074,
+   "price": 298086,
    "sources": 1,
-   "updated_at": "2026-12-11T06:49:32.000Z",
+   "updated_at": "2026-12-11T06:59:32.000Z",
    "vs_usd_pct": 1.7
   }
  },
@@ -604,6 +580,6 @@
  "tetherSource": "Nobitex",
  "tetherSourceText": "قیمت تتر از نوبیتکس",
  "unit": "toman",
- "updatedAt": "2026-12-11T06:49:39.000Z",
+ "updatedAt": "2026-12-11T07:00:04.000Z",
  "usd": 293100
 }
