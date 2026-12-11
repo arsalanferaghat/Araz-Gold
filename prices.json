@@ -254,9 +254,9 @@
    },
    "usdt": {
     "name_fa": "تتر (USDT)",
-    "price": 294476,
+    "price": 294475,
     "sources": 1,
-    "updated_at": "2026-12-11T22:28:49.000Z",
+    "updated_at": "2026-12-11T22:39:49.000Z",
     "vs_usd_pct": 1.23
    }
   },
@@ -506,9 +506,9 @@
   },
   "usdt": {
    "name_fa": "تتر (USDT)",
-   "price": 294476,
+   "price": 294475,
    "sources": 1,
-   "updated_at": "2026-12-11T22:28:49.000Z",
+   "updated_at": "2026-12-11T22:39:49.000Z",
    "vs_usd_pct": 1.23
   }
  },
@@ -516,15 +516,15 @@
   "forecast": true,
   "market": true,
   "prices": true,
-  "tether": false
+  "tether": true
  },
  "source": "Talasanj",
  "sourceText": "قیمت‌ها از طلاسنج",
  "sourceUrl": "https://talasanj.info",
  "success": true,
- "tether": null,
- "tetherSource": null,
- "tetherSourceText": null,
+ "tether": 294721,
+ "tetherSource": "Nobitex",
+ "tetherSourceText": "قیمت تتر از نوبیتکس",
  "unit": "toman",
  "updatedAt": "2026-12-11T18:28:41.000Z",
  "usd": 290900
