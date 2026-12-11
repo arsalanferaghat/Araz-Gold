@@ -241,7 +241,7 @@
    },
    "ounce": {
     "change_pct": 0.26,
-    "market_open": true,
+    "market_open": false,
     "name_fa": "اونس جهانی طلا",
     "price": 3729.28,
     "unit": "usd"
@@ -254,9 +254,9 @@
    },
    "usdt": {
     "name_fa": "تتر (USDT)",
-    "price": 294470,
+    "price": 294476,
     "sources": 1,
-    "updated_at": "2026-12-11T22:18:49.000Z",
+    "updated_at": "2026-12-11T22:28:49.000Z",
     "vs_usd_pct": 1.23
    }
   },
@@ -493,7 +493,7 @@
   },
   "ounce": {
    "change_pct": 0.26,
-   "market_open": true,
+   "market_open": false,
    "name_fa": "اونس جهانی طلا",
    "price": 3729.28,
    "unit": "usd"
@@ -506,9 +506,9 @@
   },
   "usdt": {
    "name_fa": "تتر (USDT)",
-   "price": 294470,
+   "price": 294476,
    "sources": 1,
-   "updated_at": "2026-12-11T22:18:49.000Z",
+   "updated_at": "2026-12-11T22:28:49.000Z",
    "vs_usd_pct": 1.23
   }
  },
@@ -516,15 +516,15 @@
   "forecast": true,
   "market": true,
   "prices": true,
-  "tether": true
+  "tether": false
  },
  "source": "Talasanj",
  "sourceText": "قیمت‌ها از طلاسنج",
  "sourceUrl": "https://talasanj.info",
  "success": true,
- "tether": 294721,
- "tetherSource": "Nobitex",
- "tetherSourceText": "قیمت تتر از نوبیتکس",
+ "tether": null,
+ "tetherSource": null,
+ "tetherSourceText": null,
  "unit": "toman",
  "updatedAt": "2026-12-11T18:28:41.000Z",
  "usd": 290900
