@@ -10,7 +10,7 @@
    "gram24": 33207135,
    "mazaneh": 107885000,
    "ounce": 3657.85,
-   "tether": 291689,
+   "tether": 291407,
    "usd": 289100
   },
   "prev": {
@@ -149,7 +149,19 @@
      "volatility_percentile": 76.53,
      "window_days": 5
     },
-    "hours": null,
+    "hours": {
+     "direction": "down",
+     "from": "2026-12-19T15:30:00.000Z",
+     "key": "hours",
+     "kind": "normal",
+     "label_fa": "عادی",
+     "level": "normal",
+     "move_pct": -0.16,
+     "move_percentile": 22.36,
+     "name_fa": "چند ساعت اخیر",
+     "to": "2026-12-19T17:30:00.000Z",
+     "volatility_percentile": 78.33
+    },
     "today": {
      "direction": "down",
      "from": "2026-12-19T07:05:00.000Z",
@@ -157,11 +169,11 @@
      "kind": "normal",
      "label_fa": "عادی",
      "level": "normal",
-     "move_pct": -1.3,
-     "move_percentile": 72.11,
+     "move_pct": -0.81,
+     "move_percentile": 54,
      "name_fa": "امروز",
-     "to": "2026-12-19T19:00:37.587Z",
-     "volatility_percentile": 75
+     "to": "2026-12-19T17:30:00.000Z",
+     "volatility_percentile": 71.19
     },
     "weeks": {
      "direction": "down",
@@ -268,7 +280,7 @@
     "name_fa": "تتر (USDT)",
     "price": 291257,
     "sources": 3,
-    "updated_at": "2026-12-19T19:00:20.000Z",
+    "updated_at": "2026-12-19T19:10:06.000Z",
     "vs_usd_pct": 0.75
    }
   },
@@ -411,7 +423,19 @@
     "volatility_percentile": 76.53,
     "window_days": 5
    },
-   "hours": null,
+   "hours": {
+    "direction": "down",
+    "from": "2026-12-19T15:30:00.000Z",
+    "key": "hours",
+    "kind": "normal",
+    "label_fa": "عادی",
+    "level": "normal",
+    "move_pct": -0.16,
+    "move_percentile": 22.36,
+    "name_fa": "چند ساعت اخیر",
+    "to": "2026-12-19T17:30:00.000Z",
+    "volatility_percentile": 78.33
+   },
    "today": {
     "direction": "down",
     "from": "2026-12-19T07:05:00.000Z",
@@ -419,11 +443,11 @@
     "kind": "normal",
     "label_fa": "عادی",
     "level": "normal",
-    "move_pct": -1.3,
-    "move_percentile": 72.11,
+    "move_pct": -0.81,
+    "move_percentile": 54,
     "name_fa": "امروز",
-    "to": "2026-12-19T19:00:37.587Z",
-    "volatility_percentile": 75
+    "to": "2026-12-19T17:30:00.000Z",
+    "volatility_percentile": 71.19
    },
    "weeks": {
     "direction": "down",
@@ -444,7 +468,7 @@
   "timezone": "Asia/Tehran",
   "updated_at": "2026-12-19T18:30:19.000Z"
  },
- "marketOpen": true,
+ "marketOpen": false,
  "ounce": 3657.85,
  "prices": {
   "coin_bahar": {
@@ -532,7 +556,7 @@
    "name_fa": "تتر (USDT)",
    "price": 291257,
    "sources": 3,
-   "updated_at": "2026-12-19T19:00:20.000Z",
+   "updated_at": "2026-12-19T19:10:06.000Z",
    "vs_usd_pct": 0.75
   }
  },
@@ -546,7 +570,7 @@
  "sourceText": "قیمت‌ها از طلاسنج",
  "sourceUrl": "https://talasanj.info",
  "success": true,
- "tether": 291689,
+ "tether": 291407,
  "tetherSource": "Nobitex",
  "tetherSourceText": "قیمت تتر از نوبیتکس",
  "unit": "toman",
