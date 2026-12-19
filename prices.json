@@ -3,15 +3,15 @@
   "day": "2026-12-19",
   "last": {
    "coin_full": 253100000,
-   "coin_half": 131825000,
-   "coin_quarter": 71955000,
-   "gram18": 25169214,
-   "gram21": 29370816,
-   "gram24": 33566647,
-   "mazaneh": 109053000,
+   "coin_half": 131760000,
+   "coin_quarter": 72350000,
+   "gram18": 25178448,
+   "gram21": 29374856,
+   "gram24": 33571264,
+   "mazaneh": 109068000,
    "ounce": 3657.85,
-   "tether": 293700,
-   "usd": 290500
+   "tether": 293270,
+   "usd": 290600
   },
   "prev": {
    "coin_full": 253500000,
@@ -42,46 +42,46 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      25072376,
-      25380572
+      25082181,
+      25390498
      ],
      "p_up": 0.54,
-     "point": 25218269,
+     "point": 25228131,
      "range80": [
-      24822748,
-      25545828
+      24832455,
+      25555818
      ]
     },
     "3d": {
      "business_days": 3,
      "likely": [
-      25023081,
-      25643055
+      25032950,
+      25653168
      ],
      "p_up": 0.59,
-     "point": 25347702,
+     "point": 25357698,
      "range80": [
-      24712137,
-      26074709
+      24721883,
+      26084992
      ]
     },
     "5d": {
      "business_days": 5,
      "likely": [
-      25074056,
-      26013903
+      25083995,
+      26024214
      ],
      "p_up": 0.63,
-     "point": 25514546,
+     "point": 25524659,
      "range80": [
-      24486214,
-      26457510
+      24495920,
+      26467997
      ]
     }
    },
    "symbol": "gram18",
    "unit": "toman",
-   "updated_at": "2026-12-19T10:19:55.000Z",
+   "updated_at": "2026-12-19T10:30:19.000Z",
    "usd": {
     "direction": "flat",
     "direction_fa": "بدون جهت روشن",
@@ -89,50 +89,50 @@
      "1d": {
       "business_days": 1,
       "likely": [
-       289021,
-       292048
+       289120,
+       292148
       ],
       "p_up": 0.49,
-      "point": 290397,
+      "point": 290497,
       "range80": [
-       287183,
-       293557
+       287282,
+       293658
       ]
      },
      "3d": {
       "business_days": 3,
       "likely": [
-       288848,
-       293422
+       288949,
+       293525
       ],
       "p_up": 0.54,
-      "point": 291258,
+      "point": 291360,
       "range80": [
-       286567,
-       296883
+       286668,
+       296987
       ]
      },
      "5d": {
       "business_days": 5,
       "likely": [
-       288643,
-       295943
+       288742,
+       296044
       ],
       "p_up": 0.58,
-      "point": 292304,
+      "point": 292404,
       "range80": [
-       285353,
-       300530
+       285450,
+       300633
       ]
      }
     },
     "symbol": "usd",
     "unit": "toman"
    },
-   "verdict_fa": "روند مثبت است، ولی بازار الان ریزشی است"
+   "verdict_fa": "شرایط برای خرید مناسب است"
   },
   "market": {
-   "hottest": "hours",
+   "hottest": null,
    "method": "https://talasanj.info/#market",
    "rows": {
     "days": {
@@ -151,16 +151,16 @@
     },
     "hours": {
      "direction": "down",
-     "from": "2026-12-19T08:25:00.000Z",
+     "from": "2026-12-19T08:35:00.000Z",
      "key": "hours",
-     "kind": "trend",
-     "label_fa": "ریزشی",
-     "level": "hot",
-     "move_pct": -0.72,
-     "move_percentile": 87.28,
+     "kind": "normal",
+     "label_fa": "عادی",
+     "level": "normal",
+     "move_pct": -0.51,
+     "move_percentile": 71.79,
      "name_fa": "چند ساعت اخیر",
-     "to": "2026-12-19T10:20:11.777Z",
-     "volatility_percentile": 74.58
+     "to": "2026-12-19T10:30:50.630Z",
+     "volatility_percentile": 72.88
     },
     "today": {
      "direction": "down",
@@ -169,10 +169,10 @@
      "kind": "normal",
      "label_fa": "عادی",
      "level": "normal",
-     "move_pct": -0.23,
-     "move_percentile": 17.8,
+     "move_pct": -0.21,
+     "move_percentile": 18.86,
      "name_fa": "امروز",
-     "to": "2026-12-19T10:20:11.777Z",
+     "to": "2026-12-19T10:30:50.630Z",
      "volatility_percentile": 76.67
     },
     "weeks": {
@@ -192,76 +192,76 @@
    },
    "shock": null,
    "timezone": "Asia/Tehran",
-   "updated_at": "2026-12-19T10:19:55.000Z"
+   "updated_at": "2026-12-19T10:30:19.000Z"
   },
   "prices": {
    "coin_bahar": {
-    "bubble_pct": 1.06,
-    "gold_value": 245697784,
+    "bubble_pct": 1.04,
+    "gold_value": 245731579,
     "name_fa": "سکه بهار آزادی",
-    "price": 248295000,
+    "price": 248290000,
     "sources": 1,
-    "updated_at": "2026-12-19T10:20:10.091Z"
+    "updated_at": "2026-12-19T10:30:10.097Z"
    },
    "coin_full": {
-    "bubble_pct": 3.01,
-    "gold_value": 245697784,
+    "bubble_pct": 3,
+    "gold_value": 245731579,
     "name_fa": "سکه تمام",
     "price": 253100000,
     "sources": 3,
-    "updated_at": "2026-12-19T10:20:10.091Z"
+    "updated_at": "2026-12-19T10:30:10.097Z"
    },
    "coin_gerami": {
-    "bubble_pct": 21.23,
-    "gold_value": 30512082,
+    "bubble_pct": 21.25,
+    "gold_value": 30516279,
     "name_fa": "سکه گرمی",
-    "price": 36990000,
+    "price": 37000000,
     "sources": 1,
-    "updated_at": "2026-12-19T10:20:10.091Z"
+    "updated_at": "2026-12-19T10:00:08.000Z"
    },
    "coin_half": {
-    "bubble_pct": 7.31,
-    "gold_value": 122848892,
+    "bubble_pct": 7.24,
+    "gold_value": 122865789,
     "name_fa": "نیم سکه",
-    "price": 131825000,
+    "price": 131760000,
     "sources": 2,
-    "updated_at": "2026-12-19T10:20:10.091Z"
+    "updated_at": "2026-12-19T10:30:10.097Z"
    },
    "coin_quarter": {
-    "bubble_pct": 17.14,
-    "gold_value": 61424446,
+    "bubble_pct": 17.77,
+    "gold_value": 61432895,
     "name_fa": "ربع سکه",
-    "price": 71955000,
-    "sources": 2,
-    "updated_at": "2026-12-19T10:20:10.091Z"
+    "price": 72350000,
+    "sources": 1,
+    "updated_at": "2026-12-19T10:30:10.097Z"
    },
    "gram18": {
-    "change_pct": 0.58,
+    "change_pct": 0.59,
     "day_high": 25430075,
     "day_low": 25169214,
     "name_fa": "طلای ۱۸ عیار، هر گرم",
     "prev_close": 25030011,
-    "price": 25174985
+    "price": 25178448
    },
    "gram21": {
-    "change_pct": 0.58,
+    "change_pct": 0.59,
     "name_fa": "طلای ۲۱ عیار، هر گرم",
-    "price": 29370816
+    "price": 29374856
    },
    "gram24": {
-    "change_pct": 0.58,
+    "change_pct": 0.59,
     "name_fa": "طلای ۲۴ عیار، هر گرم",
-    "price": 33566647
+    "price": 33571264
    },
    "mazaneh": {
-    "change_pct": 0.58,
+    "change_pct": 0.59,
     "name_fa": "مظنه آبشده، هر مثقال",
-    "price": 109053000
+    "price": 109068000
    },
    "mazaneh_global": {
     "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
-    "premium_pct": -1.74,
-    "price": 110986189
+    "premium_pct": -1.76,
+    "price": 111024394
    },
    "ounce": {
     "change_pct": 0.05,
@@ -271,20 +271,20 @@
     "unit": "usd"
    },
    "usd": {
-    "change_pct": -0.05,
+    "change_pct": -0.02,
     "name_fa": "دلار تهران",
-    "price": 290500,
-    "updated_at": "2026-12-19T10:17:04.000Z"
+    "price": 290600,
+    "updated_at": "2026-12-19T10:26:03.000Z"
    },
    "usdt": {
     "name_fa": "تتر (USDT)",
-    "price": 293395,
+    "price": 293297,
     "sources": 3,
-    "updated_at": "2026-12-19T10:20:10.091Z",
-    "vs_usd_pct": 1
+    "updated_at": "2026-12-19T10:30:10.097Z",
+    "vs_usd_pct": 0.93
    }
   },
-  "pricesUpdatedAt": "2026-12-19T10:20:19.000Z"
+  "pricesUpdatedAt": "2026-12-19T10:30:19.000Z"
  },
  "forecast": {
   "advice": "buy",
@@ -308,46 +308,46 @@
    "1d": {
     "business_days": 1,
     "likely": [
-     25072376,
-     25380572
+     25082181,
+     25390498
     ],
     "p_up": 0.54,
-    "point": 25218269,
+    "point": 25228131,
     "range80": [
-     24822748,
-     25545828
+     24832455,
+     25555818
     ]
    },
    "3d": {
     "business_days": 3,
     "likely": [
-     25023081,
-     25643055
+     25032950,
+     25653168
     ],
     "p_up": 0.59,
-    "point": 25347702,
+    "point": 25357698,
     "range80": [
-     24712137,
-     26074709
+     24721883,
+     26084992
     ]
    },
    "5d": {
     "business_days": 5,
     "likely": [
-     25074056,
-     26013903
+     25083995,
+     26024214
     ],
     "p_up": 0.63,
-    "point": 25514546,
+    "point": 25524659,
     "range80": [
-     24486214,
-     26457510
+     24495920,
+     26467997
     ]
    }
   },
   "symbol": "gram18",
   "unit": "toman",
-  "updated_at": "2026-12-19T10:19:55.000Z",
+  "updated_at": "2026-12-19T10:30:19.000Z",
   "usd": {
    "direction": "flat",
    "direction_fa": "بدون جهت روشن",
@@ -355,49 +355,49 @@
     "1d": {
      "business_days": 1,
      "likely": [
-      289021,
-      292048
+      289120,
+      292148
      ],
      "p_up": 0.49,
-     "point": 290397,
+     "point": 290497,
      "range80": [
-      287183,
-      293557
+      287282,
+      293658
      ]
     },
     "3d": {
      "business_days": 3,
      "likely": [
-      288848,
-      293422
+      288949,
+      293525
      ],
      "p_up": 0.54,
-     "point": 291258,
+     "point": 291360,
      "range80": [
-      286567,
-      296883
+      286668,
+      296987
      ]
     },
     "5d": {
      "business_days": 5,
      "likely": [
-      288643,
-      295943
+      288742,
+      296044
      ],
      "p_up": 0.58,
-     "point": 292304,
+     "point": 292404,
      "range80": [
-      285353,
-      300530
+      285450,
+      300633
      ]
     }
    },
    "symbol": "usd",
    "unit": "toman"
   },
-  "verdict_fa": "روند مثبت است، ولی بازار الان ریزشی است"
+  "verdict_fa": "شرایط برای خرید مناسب است"
  },
- "gram18": 25169214,
+ "gram18": 25178448,
  "market": {
   "attribution": {
    "required": true,
@@ -406,7 +406,7 @@
    "text": "قیمت‌ها از طلاسنج",
    "url": "https://talasanj.info"
   },
-  "hottest": "hours",
+  "hottest": null,
   "method": "https://talasanj.info/#market",
   "rows": {
    "days": {
@@ -425,16 +425,16 @@
    },
    "hours": {
     "direction": "down",
-    "from": "2026-12-19T08:25:00.000Z",
+    "from": "2026-12-19T08:35:00.000Z",
     "key": "hours",
-    "kind": "trend",
-    "label_fa": "ریزشی",
-    "level": "hot",
-    "move_pct": -0.72,
-    "move_percentile": 87.28,
+    "kind": "normal",
+    "label_fa": "عادی",
+    "level": "normal",
+    "move_pct": -0.51,
+    "move_percentile": 71.79,
     "name_fa": "چند ساعت اخیر",
-    "to": "2026-12-19T10:20:11.777Z",
-    "volatility_percentile": 74.58
+    "to": "2026-12-19T10:30:50.630Z",
+    "volatility_percentile": 72.88
    },
    "today": {
     "direction": "down",
@@ -443,10 +443,10 @@
     "kind": "normal",
     "label_fa": "عادی",
     "level": "normal",
-    "move_pct": -0.23,
-    "move_percentile": 17.8,
+    "move_pct": -0.21,
+    "move_percentile": 18.86,
     "name_fa": "امروز",
-    "to": "2026-12-19T10:20:11.777Z",
+    "to": "2026-12-19T10:30:50.630Z",
     "volatility_percentile": 76.67
    },
    "weeks": {
@@ -466,78 +466,78 @@
   },
   "shock": null,
   "timezone": "Asia/Tehran",
-  "updated_at": "2026-12-19T10:19:55.000Z"
+  "updated_at": "2026-12-19T10:30:19.000Z"
  },
  "marketOpen": true,
  "ounce": 3657.85,
  "prices": {
   "coin_bahar": {
-   "bubble_pct": 1.08,
-   "gold_value": 245641458,
+   "bubble_pct": 1.04,
+   "gold_value": 245731579,
    "name_fa": "سکه بهار آزادی",
-   "price": 248295000,
+   "price": 248290000,
    "sources": 1,
-   "updated_at": "2026-12-19T10:20:10.091Z"
+   "updated_at": "2026-12-19T10:30:10.097Z"
   },
   "coin_full": {
-   "bubble_pct": 3.04,
-   "gold_value": 245641458,
+   "bubble_pct": 3,
+   "gold_value": 245731579,
    "name_fa": "سکه تمام",
    "price": 253100000,
    "sources": 3,
-   "updated_at": "2026-12-19T10:20:10.091Z"
+   "updated_at": "2026-12-19T10:30:10.097Z"
   },
   "coin_gerami": {
-   "bubble_pct": 21.26,
-   "gold_value": 30505087,
+   "bubble_pct": 21.25,
+   "gold_value": 30516279,
    "name_fa": "سکه گرمی",
-   "price": 36990000,
+   "price": 37000000,
    "sources": 1,
-   "updated_at": "2026-12-19T10:20:10.091Z"
+   "updated_at": "2026-12-19T10:00:08.000Z"
   },
   "coin_half": {
-   "bubble_pct": 7.33,
-   "gold_value": 122820729,
+   "bubble_pct": 7.24,
+   "gold_value": 122865789,
    "name_fa": "نیم سکه",
-   "price": 131825000,
+   "price": 131760000,
    "sources": 2,
-   "updated_at": "2026-12-19T10:20:10.091Z"
+   "updated_at": "2026-12-19T10:30:10.097Z"
   },
   "coin_quarter": {
-   "bubble_pct": 17.17,
-   "gold_value": 61410365,
+   "bubble_pct": 17.77,
+   "gold_value": 61432895,
    "name_fa": "ربع سکه",
-   "price": 71955000,
-   "sources": 2,
-   "updated_at": "2026-12-19T10:20:10.091Z"
+   "price": 72350000,
+   "sources": 1,
+   "updated_at": "2026-12-19T10:30:10.097Z"
   },
   "gram18": {
-   "change_pct": 0.56,
+   "change_pct": 0.59,
    "day_high": 25430075,
    "day_low": 25169214,
    "name_fa": "طلای ۱۸ عیار، هر گرم",
    "prev_close": 25030011,
-   "price": 25169214
+   "price": 25178448
   },
   "gram21": {
-   "change_pct": 0.56,
+   "change_pct": 0.59,
    "name_fa": "طلای ۲۱ عیار، هر گرم",
-   "price": 29364083
+   "price": 29374856
   },
   "gram24": {
-   "change_pct": 0.56,
+   "change_pct": 0.59,
    "name_fa": "طلای ۲۴ عیار، هر گرم",
-   "price": 33558952
+   "price": 33571264
   },
   "mazaneh": {
-   "change_pct": 0.56,
+   "change_pct": 0.59,
    "name_fa": "مظنه آبشده، هر مثقال",
-   "price": 109028000
+   "price": 109068000
   },
   "mazaneh_global": {
    "name_fa": "مظنه جهانی (اونس × دلار ÷ ۹٫۵۷۴۲)",
    "premium_pct": -1.76,
-   "price": 110986189
+   "price": 111024394
   },
   "ounce": {
    "change_pct": 0.05,
@@ -547,17 +547,17 @@
    "unit": "usd"
   },
   "usd": {
-   "change_pct": -0.05,
+   "change_pct": -0.02,
    "name_fa": "دلار تهران",
-   "price": 290500,
-   "updated_at": "2026-12-19T10:17:04.000Z"
+   "price": 290600,
+   "updated_at": "2026-12-19T10:26:03.000Z"
   },
   "usdt": {
    "name_fa": "تتر (USDT)",
-   "price": 293429,
+   "price": 293297,
    "sources": 3,
-   "updated_at": "2026-12-19T10:20:10.091Z",
-   "vs_usd_pct": 1.01
+   "updated_at": "2026-12-19T10:30:10.097Z",
+   "vs_usd_pct": 0.93
   }
  },
  "sections": {
@@ -570,10 +570,10 @@
  "sourceText": "قیمت‌ها از طلاسنج",
  "sourceUrl": "https://talasanj.info",
  "success": true,
- "tether": 293700,
+ "tether": 293270,
  "tetherSource": "Nobitex",
  "tetherSourceText": "قیمت تتر از نوبیتکس",
  "unit": "toman",
- "updatedAt": "2026-12-19T10:19:55.000Z",
- "usd": 290500
+ "updatedAt": "2026-12-19T10:30:19.000Z",
+ "usd": 290600
 }
